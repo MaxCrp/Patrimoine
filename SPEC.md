@@ -225,3 +225,10 @@ Patrimoine va être partagée avec des amis : chacun l'installe sur son iPhone, 
 - [ ] Solde calculé depuis les mouvements (solde du mois précédent + mouvements) : arrondi au centime à l'enregistrement. Le calcul en virgule flottante donnait par exemple 1715,2800000000002 €, affiché tel quel dans « Soldes des comptes ».
 - [ ] Champs de saisie : tout montant affiché arrondi au centime, y compris pour les soldes déjà enregistrés avec ce défaut (corrigés à la prochaine ouverture).
 - [ ] Test : solde calculé avec des montants à virgule, affichage sans décimales parasites.
+
+### v1.19 — Foyer : trier et rechercher les dépenses (demandée le 22/11/2026, à lancer)
+- [ ] Barre de recherche et de tri en haut des listes du Foyer : « À pointer », « Dépenses communes », « Mes charges perso ».
+- [ ] Recherche par objet (libellé de la dépense) : filtre au fil de la frappe, sans tenir compte des majuscules ni des accents ; nombre de résultats et total affichés ; bouton pour effacer.
+- [ ] Tri : par date (plus récente d'abord), par montant (plus élevé d'abord) ou par nom. Le choix est mémorisé.
+- [ ] Date des dépenses : les dépenses n'en ont pas aujourd'hui. Un champ « Jour » est ajouté aux fiches de dépense commune et de charge perso, prérempli avec la date du jour. Les dépenses venues d'un relevé gardent la date du relevé ; les charges fixes reprises le mois suivant gardent leur jour. Les dépenses déjà saisies, sans date, sont classées en fin de liste quand on trie par date.
+- [ ] Test : recherche avec et sans accents, chaque tri, dépenses sans date.
