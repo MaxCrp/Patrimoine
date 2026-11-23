@@ -413,6 +413,10 @@ input.bad{border-color:var(--red);box-shadow:0 0 0 1px var(--red)}
 details.faq{border-top:1px solid var(--line);padding:10px 0}
 details.faq summary{cursor:pointer;font-weight:600;list-style-position:outside}
 details.faq p{margin:8px 0 0;color:var(--muted);font-size:15px}
+.ltools{display:grid;gap:8px;margin:0 0 10px}
+.lsearch{width:100%;box-sizing:border-box;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font-size:16px}
+.ltools .seg{margin:0}
+.lcount{margin:0}
 .news{margin-top:14px} .news h3{margin:0 0 2px;font-size:17px} .news ul{margin:0;padding-left:20px;display:grid;gap:4px}
 .sub-h{margin:22px 0 8px;font-size:17px}
 .sc-line.cat{stroke-width:2.4}
@@ -611,7 +615,9 @@ function num(s) {
   const n = Number(s);
   return Number.isFinite(n) ? n : NaN;
 }
-const numStr = v => v == null ? '' : String(v).replace('.', ',');
+// Nombre pour un champ de saisie : les résidus du calcul en virgule flottante (1715.2800000000002) sont effacés
+const numStr = v => v == null ? '' : String(typeof v === 'number' && Number.isFinite(v) ? Number(v.toFixed(6)) : v).replace('.', ',');
+const cents = v => Math.round(v * 100) / 100;
 
 function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.classList.add('show');
@@ -941,7 +947,7 @@ function refreshAuto() {
   const ms = months();
   for (const a of S.accounts) for (const k of ms) {
     const e = S.entries[k]?.[a.id];
-    if (e?.auto && e.value != null) e.value = valueAt(a, addMonths(k, -1)) + moveSum(e);
+    if (e?.auto && e.value != null) e.value = cents(valueAt(a, addMonths(k, -1)) + moveSum(e));
   }
 }
 
@@ -999,7 +1005,7 @@ const dep = (m, a) => moveSum(entry(m, a));
 function syncBalance(m, a, delta) {
   const e = entry(m, a); if (!e) return;
   const base = valueAt(a, addMonths(m, -1));
-  if (e.auto || e.value == null) { e.value = base + moveSum(e); e.auto = true; }
+  if (e.auto || e.value == null) { e.value = cents(base + moveSum(e)); e.auto = true; }
   else e.value += delta;
 }
 const dayLabel = (mk, d) => `${esc(d)} ${monthName(mk)}`;
@@ -1218,7 +1224,7 @@ async function seedMonth(k) {
   if (!rec.length) { if (S.pot[k].items.length) cur.seeded = true; return 0; }
   const have = new Set(cur.items.map(i => norm(i.n)));
   let n = 0;
-  for (const i of rec) if (!have.has(norm(i.n))) { cur.items.push({ id: uid(), n: i.n, a: i.a, by: i.by, r: true, ...(i.sp ? { sp: i.sp } : {}) }); n++; }
+  for (const i of rec) if (!have.has(norm(i.n))) { cur.items.push({ id: uid(), n: i.n, a: i.a, by: i.by, r: true, ...(i.sp ? { sp: i.sp } : {}), ...(i.d ? { d: Math.min(i.d, lastDayOf(k)) } : {}) }); n++; }
   cur.seeded = true; cur.from = prevK;
   await save();
   return n;
@@ -1242,7 +1248,7 @@ async function seedPerso(k) {
   if (!rec.length) { if (cur.perso.length) cur.persoSeeded = true; return 0; }
   const have = new Set(cur.perso.map(i => norm(i.n)));
   let n = 0;
-  for (const i of rec) if (!have.has(norm(i.n))) { cur.perso.push({ id: uid(), n: i.n, a: i.a, r: true }); n++; }
+  for (const i of rec) if (!have.has(norm(i.n))) { cur.perso.push({ id: uid(), n: i.n, a: i.a, r: true, ...(i.d ? { d: Math.min(i.d, lastDayOf(k)) } : {}) }); n++; }
   cur.persoSeeded = true; cur.persoFrom = prevK;
   await save();
   return n;
@@ -1263,14 +1269,14 @@ function potItems(k) {
   // Comptes clôturés : leurs dépenses restent comptées pour les mois antérieurs à la clôture
   for (const a of S.accounts.filter(x => isCash(x) && x.potCharge && (!x.closed || x.closed >= k))) {
     if (isSimple(a)) { const d = dotOf(k, a); if (d > 0) out.push({ id: 'env:' + a.id, n: a.name, a: d, by: a.owner || 'moi', src: 'env', accId: a.id }); continue; }
-    for (const t of txOf(k, a)) if (t.c === 'charge' && t.a < 0) out.push({ id: 'tx:' + t.id, n: t.n, a: -t.a, by: a.owner || 'moi', src: 'tx', accId: a.id });
+    for (const t of txOf(k, a)) if (t.c === 'charge' && t.a < 0) out.push({ id: 'tx:' + t.id, n: t.n, a: -t.a, by: a.owner || 'moi', src: 'tx', accId: a.id, ...(Number.isInteger(t.d) ? { d: t.d } : {}) });
   }
   return out;
 }
 // Pointage : marque une charge comme vérifiée pour le mois (repart à zéro chaque mois, ne change aucun total)
 // Toucher une charge la pointe (grisée) ou la dépointe ; un appui long ouvre sa modification
 const ptHint = list => list.length ? `<p class="small" style="margin-top:8px">${list.some(i => i.pt) ? `${list.filter(i => i.pt).length} sur ${list.length} pointées. ` : ''}Touche une charge pour la pointer, appuie longuement pour la modifier.</p>` : '';
-const ptRow = (i, kind, inner) => `<li class="${i.pt ? 'done' : ''}"><button data-act="point" data-kind="${kind}" data-id="${i.id}" data-edit="${kind === 'p' ? 'editperso' : 'editcharge'}" aria-pressed="${i.pt ? 'true' : 'false'}" aria-description="Appui long pour modifier"><span class="ptck" aria-hidden="true">${ICON.check}</span>${inner}</button></li>`;
+const ptRow = (i, kind, inner) => `<li class="${i.pt ? 'done' : ''}" data-q="${esc(fold(i.n))}" data-a="${i.a}"><button data-act="point" data-kind="${kind}" data-id="${i.id}" data-edit="${kind === 'p' ? 'editperso' : 'editcharge'}" aria-pressed="${i.pt ? 'true' : 'false'}" aria-description="Appui long pour modifier"><span class="ptck" aria-hidden="true">${ICON.check}</span>${inner}</button></li>`;
 // Revenu du mois : valeur saisie pour ce mois, sinon le revenu de référence du membre
 const incomeSet = (k, id) => S.pot[k]?.inc?.[id] != null;
 const incomeOf = (k, id) => (S.pot[k]?.inc?.[id] ?? memberOf(id).income) || 0;
@@ -1722,6 +1728,7 @@ function render() {
       const btn = `<button class="tab ${view === v ? 'on' : ''}" data-act="go" data-view="${v}" ${view === v ? 'aria-current="page"' : ''}>${i}<span>${l}</span>${v === 'saisie' && todo ? '<i class="badge" aria-label="mise à jour à faire"></i>' : ''}${v === 'foyer' && ptLeft ? `<i class="badge n" aria-label="${plural(ptLeft, 'charge', 'charges')} à pointer">${ptLeft > 99 ? '99+' : ptLeft}</i>` : ''}</button>`;
       return btn;
     }).join('')}<button class="tab plus" data-act="quick" aria-label="Raccourci : solde, mouvement ou dépense commune">${ICON.plus}</button></nav>`;
+  if (view === 'foyer') for (const k of Object.keys(flt)) applyFilter(k);
   uScreenCheck();
 }
 function go(v) { view = v; subview = null; foyerSub = null; render(); window.scrollTo(0, 0); }
@@ -1880,9 +1887,9 @@ function vFoyer() {
     const r = resteOf(k, m.id);
     return `<li><span>${esc(m.name)}</span><span>${pct(r.share / r.rev)} de charges communes${m.id === 'moi' ? ` · ${pct(r.perso / r.rev)} de charges perso` : ''} · ${pct(r.sav / r.rev)} d’épargne · <b class="${r.reste < 0 ? 'down' : ''}">reste ${eur(r.reste)}</b></span></li>`;
   }).join('');
-  const perso = persoOf(k).filter(i => !i.rb).sort((a, b) => b.a - a.a), refunds = persoOf(k).filter(i => i.rb);
+  const perso = sortItems(persoOf(k).filter(i => !i.rb)), refunds = persoOf(k).filter(i => i.rb);
   const miss = incomeMissing(k) || [];
-  const items = st.items.slice().sort((a, b) => b.a - a.a);
+  const items = sortItems(st.items);
   const prevK = addMonths(k, -1), gap = carryPending(k) ? prevGap(k) : null;
   const gapTxt = gap ? settle(gap).map(d => owes(d.from, d.to, eur(d.a), { past: true, lower: true })).join(', ') : '';
   const carried = st.p.carry && Object.values(st.p.carry).some(v => Math.abs(v) >= 1);
@@ -1914,17 +1921,17 @@ function vFoyer() {
       <p class="small" style="margin-top:12px">Mode de répartition et membres : <button class="inline" data-act="split">réglages du foyer</button>.</p></div></section>`;
   const listC = `<section id="sec-communes"><h2>Dépenses du mois</h2>
       ${st.p.from && st.p.items.length ? `<p class="muted" style="margin:-6px 0 12px;font-size:14px">Dépenses fixes reprises ${deM(monthLabel(st.p.from))} : vérifie les montants qui ont changé.</p>` : ''}
-      ${items.length ? `<ul class="list">${items.map(i => { const b = `<span>${esc(i.n)}<br><span class="small">payé par ${esc(mName(i.by))}${i.src === 'tx' ? ' · relevé' : i.src === 'env' ? ' · enveloppe' : i.proj ? ` · projet ${esc(i.proj)}` : i.r === false ? ' · ponctuelle' : ' · fixe'}${i.sp ? ' · ' + spLabel(i.sp) : ''}</span></span><span class="num">${eur(i.a)}</span>`; return i.src ? `<li><button data-act="srcinfo" data-id="${i.id}">${b}</button></li>` : ptRow(i, 'c', b); }).join('')}</ul>${ptHint(items.filter(i => !i.src))}`
+      ${items.length ? `${listTools('com')}<ul class="list" data-list="com">${items.map(i => { const b = `<span>${esc(i.n)}<br><span class="small">payé par ${esc(mName(i.by))}${dayTxt(k, i.d)}${i.src === 'tx' ? ' · relevé' : i.src === 'env' ? ' · enveloppe' : i.proj ? ` · projet ${esc(i.proj)}` : i.r === false ? ' · ponctuelle' : ' · fixe'}${i.sp ? ' · ' + spLabel(i.sp) : ''}</span></span><span class="num">${eur(i.a)}</span>`; return i.src ? `<li data-q="${esc(fold(i.n))}" data-a="${i.a}"><button data-act="srcinfo" data-id="${i.id}">${b}</button></li>` : ptRow(i, 'c', b); }).join('')}</ul>${ptHint(items.filter(i => !i.src))}`
         : '<p class="muted">Aucune dépense commune enregistrée pour ce mois.</p>'}
       <div class="actions"><button class="btn primary wide" data-act="newcharge">Ajouter une dépense</button>
         ${potOf(addMonths(k, -1)).items.length ? `<button class="btn ghost wide" data-act="copycharges">Reprendre à nouveau les dépenses ${deM(monthName(addMonths(k, -1)))}</button>` : ''}</div></section>`;
   const persoS = `<section id="sec-perso"><h2>Mes charges personnelles</h2>
       <p class="muted" style="margin:-6px 0 12px;font-size:14px">${perso.length || refunds.length ? `${eur(persoTotal(k))} ce mois-ci${refunds.length ? `, après ${eur(persoRefunds(k))} de remboursements` : ''}. Elles ne concernent que toi et réduisent ton reste à vivre.` : 'Abonnements, téléphone, transport… : ce qui ne regarde que toi, pour un reste à vivre plus juste.'}</p>
       ${st.p.persoFrom && perso.length ? `<p class="muted" style="margin:-6px 0 12px;font-size:14px">Charges fixes reprises ${deM(monthLabel(st.p.persoFrom))} : vérifie les montants qui ont changé.</p>` : ''}
-      ${perso.length || refunds.length ? `<ul class="list">${perso.map(i => {
+      ${perso.length || refunds.length ? `${listTools('perso')}<ul class="list" data-list="perso">${perso.map(i => {
         const back = refundsOf(i.id).reduce((t, r) => t + r.a, 0);
-        return ptRow(i, 'p', `<span>${esc(i.n)}<br><span class="small">${i.proj ? `projet ${esc(i.proj)}` : i.r === false ? 'ponctuelle' : 'fixe'}${back ? ` · ${esc(eur(back))} remboursés` : ''}</span></span><span class="num">${eur(i.a)}</span>`);
-      }).join('')}${refunds.map(i => `<li><button data-act="editrefund" data-id="${i.id}"><span>${esc(i.n)}<br><span class="small">remboursement${i.of ? ` · ${esc(i.of.n)}${i.of.k !== k ? `, ${monthName(i.of.k)}` : ''}` : ''}</span></span><span class="num up">${signed(i.a)}</span></button></li>`).join('')}</ul>${ptHint(perso)}` : ''}
+        return ptRow(i, 'p', `<span>${esc(i.n)}<br><span class="small">${i.proj ? `projet ${esc(i.proj)}` : i.r === false ? 'ponctuelle' : 'fixe'}${dayTxt(k, i.d)}${back ? ` · ${esc(eur(back))} remboursés` : ''}</span></span><span class="num">${eur(i.a)}</span>`);
+      }).join('')}${refunds.map(i => `<li data-q="${esc(fold(i.n))}" data-a="${-i.a}"><button data-act="editrefund" data-id="${i.id}"><span>${esc(i.n)}<br><span class="small">remboursement${i.of ? ` · ${esc(i.of.n)}${i.of.k !== k ? `, ${monthName(i.of.k)}` : ''}` : ''}</span></span><span class="num up">${signed(i.a)}</span></button></li>`).join('')}</ul>${ptHint(perso)}` : ''}
       <div class="actions"><button class="btn wide" data-act="newperso">Ajouter une charge personnelle</button>
         <button class="btn ghost wide" data-act="newrefund">Enregistrer un remboursement</button></div></section>`;
   const trS = `<section><h2>Virements entre vous</h2>
@@ -1979,10 +1986,10 @@ function vFoyer() {
     ${bars}
     ${dues.map(d => `<button class="btn primary wide" data-act="settlenow" data-from="${d.from}" data-to="${d.to}" data-a="${d.a}">Enregistrer le virement${dues.length > 1 ? (d.from === 'moi' ? ' que tu dois' : ` de ${esc(mName(d.from))}`) : ''}</button>`).join('')}</div></section>`;
   const comPt = items.filter(i => !i.src);
-  const pts = [...comPt.map(i => ({ i, kind: 'c', d: `commune · payé par ${esc(mName(i.by))}` })), ...perso.map(i => ({ i, kind: 'p', d: `perso${i.proj ? ` · projet ${esc(i.proj)}` : ''}` }))];
+  const pts = sortItems([...comPt.map(i => ({ i, kind: 'c', d: `commune · payé par ${esc(mName(i.by))}${dayTxt(k, i.d)}` })), ...perso.map(i => ({ i, kind: 'p', d: `perso${i.proj ? ` · projet ${esc(i.proj)}` : ''}${dayTxt(k, i.d)}` }))], x => x.i);
   const left = pts.filter(x => !x.i.pt).length;
   const ptS = pts.length ? `<section><h2>À pointer <span class="h2-sub">· ${left ? plural(left, 'restante', 'restantes') : 'tout est pointé'}</span></h2>
-    <ul class="list ptlist">${pts.map(x => ptRow(x.i, x.kind, `<span>${esc(x.i.n)}<br><span class="small">${x.d}</span></span><span class="num">${eur(x.i.a)}</span>`)).join('')}</ul>
+    ${listTools('pt')}<ul class="list ptlist" data-list="pt">${pts.map(x => ptRow(x.i, x.kind, `<span>${esc(x.i.n)}<br><span class="small">${x.d}</span></span><span class="num">${eur(x.i.a)}</span>`)).join('')}</ul>
     <p class="small" style="margin-top:8px">Touche une charge pour la pointer, appuie longuement pour la modifier.</p></section>` : '';
   const ptOf = l => l.length ? ` · ${l.filter(i => i.pt).length} sur ${l.length} ${l.filter(i => i.pt).length > 1 ? 'pointées' : 'pointée'}` : '';
   const incTot = ms.reduce((t, m) => t + revOf(k, m.id), 0);
@@ -2991,14 +2998,14 @@ function validateData(d) {
     ['saisies', () => map(d.entries, mk, m => map(m, id, e => obj(e) && fin(e.value) && fin(e.deposit) && fin(e.dot) && bool(e.auto)
       && arr(e.moves, x => obj(x) && day(x.d) && fin(x.a) && str(x.n, 200) && bool(x.emp) && str(x.proj, 60))
       && arr(e.tx, x => obj(x) && id(x.id) && day(x.d) && fin(x.a) && str(x.n, 200) && (x.c == null || (typeof x.c === 'string' && /^[a-z]{1,12}$/.test(x.c))))))],
-    ['foyer', () => map(d.pot, mk, p => obj(p)
-      && arr(p.items, i => obj(i) && id(i.id) && str(i.n, 200) && str(i.proj, 60) && fin(i.a) && (i.by == null || id(i.by)) && bool(i.r) && bool(i.pt)
+    ['foyer', () => { const jour = v => v == null || (Number.isInteger(v) && v >= 1 && v <= 31); return map(d.pot, mk, p => obj(p)
+      && arr(p.items, i => obj(i) && id(i.id) && str(i.n, 200) && str(i.proj, 60) && fin(i.a) && (i.by == null || id(i.by)) && bool(i.r) && bool(i.pt) && jour(i.d)
         && (i.sp == null || i.sp === 'moitie' || i.sp === 'revenus' || (obj(i.sp) && map(i.sp.c, id, fin))))
       && arr(p.transfers, t => obj(t) && id(t.id) && id(t.from) && id(t.to) && fin(t.a) && bool(t.reg) && str(t.n, 200) && (t.fa == null || id(t.fa)) && (t.ta == null || id(t.ta)))
-      && arr(p.perso, i => obj(i) && id(i.id) && str(i.n, 200) && str(i.proj, 60) && fin(i.a) && bool(i.r) && bool(i.rb) && bool(i.pt)
+      && arr(p.perso, i => obj(i) && id(i.id) && str(i.n, 200) && str(i.proj, 60) && fin(i.a) && bool(i.r) && bool(i.rb) && bool(i.pt) && jour(i.d)
         && (i.of == null || (obj(i.of) && mk(i.of.k) && id(i.of.id) && str(i.of.n, 200))))
       && map(p.inc, id, fin) && map(p.carry, id, fin) && fin(p.prime) && fin(p.autres) && fin(p.plaisir) && (p.from == null || mk(p.from)) && (p.persoFrom == null || mk(p.persoFrom))
-      && ['seeded', 'persoSeeded', 'carryDecided'].every(k => bool(p[k])))],
+      && ['seeded', 'persoSeeded', 'carryDecided'].every(k => bool(p[k]))); }],
     ['membres', () => d.household == null || (obj(d.household) && bool(d.household.on)
       && arr(d.household.members, m => obj(m) && id(m.id) && str(m.name, 80) && fin(m.income))
       && (d.household.split == null || (obj(d.household.split) && (d.household.split.mode == null || ['moitie', 'revenus', 'manuel'].includes(d.household.split.mode)) && map(d.household.split.shares, id, fin))))],
@@ -3277,6 +3284,39 @@ function sheetRefund(id, preset) {
       ${it.id ? `<button class="btn danger wide" type="button" data-act="delrefund" data-id="${it.id}" data-k="${it.k}">Supprimer</button>` : ''}
       <button class="link" type="button" data-act="close">Annuler</button></form>`);
 }
+// Jour d'une dépense dans son mois (1 à 31) : facultatif ; null si vide, false (et message) si invalide
+const lastDayOf = k => new Date(+k.slice(0, 4), +k.slice(5, 7), 0).getDate();
+const todayIn = k => k === monthKey() ? new Date().getDate() : '';
+function readDay(pre) {
+  const v = $(`#${pre}-d`)?.value.trim(); if (!v) return null;
+  const d = Number(v);
+  if (!Number.isInteger(d) || d < 1 || d > lastDayOf(potMonth)) { toast(`Jour entre 1 et ${lastDayOf(potMonth)}, ou laisse vide`); return false; }
+  return d;
+}
+/* Tri et recherche des dépenses du Foyer (v1.19). Le tri est mémorisé ; la recherche filtre la liste affichée
+   au fil de la frappe (sans majuscules ni accents), avec le nombre de résultats et leur total. */
+const fold = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const flt = { pt: '', com: '', perso: '' };
+const SORTS = [['date', 'Date'], ['amount', 'Montant'], ['name', 'Nom']];
+const fsort = () => SORTS.some(([v]) => v === ui.fsort) ? ui.fsort : 'amount';
+// Date la plus récente d'abord, sans date à la fin ; montant le plus élevé d'abord ; nom de A à Z
+function sortItems(list, get = x => x) {
+  const s = fsort(), by = { date: (a, b) => (b.d ?? 0) - (a.d ?? 0), amount: (a, b) => b.a - a.a, name: (a, b) => a.n.localeCompare(b.n, 'fr') }[s];
+  return list.slice().sort((x, y) => by(get(x), get(y)) || get(y).a - get(x).a || get(x).n.localeCompare(get(y).n, 'fr'));
+}
+const dayTxt = (k, d) => d ? ` · ${dayLabel(k, d)}` : '';
+const listTools = key => `<div class="ltools"><input type="search" class="lsearch" data-flt="${key}" value="${esc(flt[key])}" placeholder="Rechercher un objet" aria-label="Rechercher une dépense par objet" autocomplete="off">
+  <div class="seg mini seg3" role="group" aria-label="Trier par">${SORTS.map(([v, l]) => `<button class="${fsort() === v ? 'on' : ''}" data-act="fsort" data-v="${v}" aria-pressed="${fsort() === v}">${l}</button>`).join('')}</div>
+  <p class="small lcount" data-cnt="${key}" hidden></p></div>`;
+// Filtre appliqué à la liste affichée, sans la reconstruire (le champ garde le clavier)
+function applyFilter(key) {
+  const ul = $(`[data-list="${key}"]`); if (!ul) return;
+  const q = fold(flt[key]).trim(); let n = 0, tot = 0;
+  for (const li of ul.children) { const hit = !q || (li.dataset.q || '').includes(q); li.hidden = !hit; if (hit) { n++; tot += +li.dataset.a || 0; } }
+  const c = $(`[data-cnt="${key}"]`);
+  if (c) { c.hidden = !q; c.textContent = n ? `${plural(n, 'résultat', 'résultats')} · total ${eur(tot)}` : 'Aucune dépense ne correspond.'; }
+}
+document.addEventListener('input', e => { const k = e.target.dataset?.flt; if (k && k in flt) { flt[k] = e.target.value; applyFilter(k); } });
 function sheetPerso(id) {
   const it = persoOf(potMonth).find(x => x.id === id) || { id: null, n: '', a: null };
   openSheet(`<h2>${it.id ? 'Modifier la charge' : 'Nouvelle charge personnelle'}</h2>
@@ -3284,6 +3324,7 @@ function sheetPerso(id) {
     <form id="f-perso" class="stack-form" data-id="${it.id || ''}">
       <label>Libellé<input id="p-n" value="${esc(it.n)}" placeholder="ex. téléphone, salle de sport" required></label>
       <label>Montant (€)<input id="p-a" inputmode="decimal" value="${esc(numStr(it.a))}" required></label>
+      <label>Jour (facultatif)<input id="p-d" inputmode="numeric" maxlength="2" value="${esc(it.d ?? (it.id ? '' : todayIn(potMonth)))}" placeholder="1 à ${lastDayOf(potMonth)}"></label>
       <label class="check"><input type="checkbox" id="p-rec" ${it.id && it.r !== false && !it.proj ? 'checked' : ''}>Charge fixe, reprise chaque mois</label>
       ${projFields('p', it)}
       <button class="btn primary wide" type="submit">Enregistrer</button>
@@ -3330,6 +3371,7 @@ function sheetCharge(id) {
     <form id="f-charge" class="stack-form" data-id="${it.id || ''}">
       <label>Libellé<input id="c-n" value="${esc(it.n)}" placeholder="ex. loyer, courses, énergie" required></label>
       <label>Montant (€)<input id="c-a" inputmode="decimal" value="${esc(numStr(it.a))}" required></label>
+      <label>Jour (facultatif)<input id="c-d" inputmode="numeric" maxlength="2" value="${esc(it.d ?? (it.id ? '' : todayIn(potMonth)))}" placeholder="1 à ${lastDayOf(potMonth)}"></label>
       <label>Payé par<select id="c-by">${members().map(m => `<option value="${m.id}" ${m.id === it.by ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label>
       ${members().length > 1 ? spFields(it) : ''}
       <label class="check"><input type="checkbox" id="c-rec" ${it.id && it.r !== false && !it.proj ? 'checked' : ''}>Dépense fixe, reprise chaque mois</label>
@@ -3761,6 +3803,7 @@ const ACT = {
   settlenow: t => sheetTransfer({ from: t.dataset.from, to: t.dataset.to, a: +t.dataset.a, reg: true }),
   potmonth: async t => {
     const n = addMonths(potMonth, +t.dataset.d);
+    for (const k of Object.keys(flt)) flt[k] = '';
     if (n > monthKey()) return;
     potMonth = n;
     if (mode === 'app') await seedMonth(potMonth);
@@ -3806,7 +3849,7 @@ const ACT = {
     const p = (S.pot[potMonth] ||= { items: [], transfers: [] });
     const have = new Set(p.items.map(i => norm(i.n)));
     let n = 0;
-    for (const i of prev.items) if (i.r !== false && !have.has(norm(i.n))) { { const { pt, ...c } = i; p.items.push({ ...c, id: uid() }); n++; } }
+    for (const i of prev.items) if (i.r !== false && !have.has(norm(i.n))) { { const { pt, ...c } = i; if (c.d) c.d = Math.min(c.d, lastDayOf(potMonth)); p.items.push({ ...c, id: uid() }); n++; } }
     p.seeded = true;
     await save(); render(); toast(`${plural(n, 'dépense reprise', 'dépenses reprises')}`);
   },
@@ -3885,6 +3928,7 @@ const ACT = {
   demo: () => { wipeKeys(); S = normalize(demoData()); masked = false; mode = 'demo'; view = 'home'; saisieMonth = monthKey(); render(); },
   import: () => { const i = $('#importfile'); i.value = ''; i.click(); },
   gdSheet: () => sheetAutoBk(),
+  fsort: t => { ui.fsort = t.dataset.v; render(); store.set('ui', ui).catch(() => {}); },
   introNext: () => { if (introI < INTRO.length - 1) { introI++; paintIntro(); } },
   introPrev: () => { if (introI > 0) { introI--; paintIntro(); } },
   introDone: () => introDone(),
@@ -4326,9 +4370,10 @@ document.addEventListener('submit', async e => {
       sp = { c };
     } else if (spv) sp = spv;
     const proj = readProj('c'); if (proj === false) return;
-    const data = { n, a, by: $('#c-by').value, r: proj ? false : r, sp, proj };
-    if (id) { const it = p.items.find(i => i.id === id); Object.assign(it, data); if (!sp) delete it.sp; if (!proj) delete it.proj; }
-    else { if (!sp) delete data.sp; if (!proj) delete data.proj; p.items.push({ id: uid(), ...data }); }
+    const d = readDay('c'); if (d === false) return;
+    const data = { n, a, by: $('#c-by').value, r: proj ? false : r, sp, proj, d };
+    if (id) { const it = p.items.find(i => i.id === id); Object.assign(it, data); if (!sp) delete it.sp; if (!proj) delete it.proj; if (!d) delete it.d; }
+    else { if (!sp) delete data.sp; if (!proj) delete data.proj; if (!d) delete data.d; p.items.push({ id: uid(), ...data }); }
     p.seeded = true; delete p.from;
     await save(); closeSheet(); render();
   }
@@ -4339,8 +4384,9 @@ document.addEventListener('submit', async e => {
     p.perso ||= [];
     const proj = readProj('p'); if (proj === false) return;
     const id = f.dataset.id, r = proj ? false : $('#p-rec').checked;
-    if (id) { const it = p.perso.find(i => i.id === id); Object.assign(it, { n, a, r }); if (proj) it.proj = proj; else delete it.proj; }
-    else p.perso.push({ id: uid(), n, a, r, ...(proj ? { proj } : {}) });
+    const d = readDay('p'); if (d === false) return;
+    if (id) { const it = p.perso.find(i => i.id === id); Object.assign(it, { n, a, r }); if (proj) it.proj = proj; else delete it.proj; if (d) it.d = d; else delete it.d; }
+    else p.perso.push({ id: uid(), n, a, r, ...(proj ? { proj } : {}), ...(d ? { d } : {}) });
     p.persoSeeded = true; delete p.persoFrom;
     await save(); closeSheet(); render();
   }

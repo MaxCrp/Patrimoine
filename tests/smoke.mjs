@@ -94,6 +94,45 @@ for (const [act, sel] of [['quickperso', '#f-perso'], ['quickrefund', '#f-refund
 }
 for (const v of ['saisie', 'comptes', 'resume', 'home']) { await page.click(`.tab[data-view="${v}"]`); ok(await page.isVisible('main'), `onglet ${v}`); }
 
+console.log('Foyer : tri et recherche');
+await fresh();
+await page.evaluate(() => { const it = S.pot[monthKey()].items; it[0].d = 5; it[1].d = 20; it[2].d = 12; delete it[3].d; it.forEach(i => delete i.pt); go('foyer'); });
+const order = async key => page.evaluate(k => [...document.querySelectorAll(`[data-list="${k}"] > li`)].filter(li => !li.hidden).map(li => li.querySelector('span span')?.childNodes[0]?.textContent || li.innerText.split('\n')[0]), key);
+const names = async key => page.evaluate(k => [...document.querySelectorAll(`[data-list="${k}"] > li`)].filter(li => !li.hidden).map(li => li.innerText.split('\n')[0].trim()), key);
+await page.click('[data-act="fsort"][data-v="date"]');
+let ord = await names('pt');
+ok(ord.slice(0, 3).join('|') === 'Électricité|Courses|Loyer' && ord.indexOf('Internet') > ord.indexOf('Loyer'), 'tri par date : la plus récente d’abord, sans date à la fin', ord.join('|'));
+await page.click('[data-act="fsort"][data-v="amount"]');
+const amts = await page.evaluate(() => [...document.querySelectorAll('[data-list="pt"] > li')].map(li => +li.dataset.a));
+ok(amts.length === 5 && amts.every((v, i) => !i || amts[i - 1] >= v), 'tri par montant : le plus élevé d’abord', amts.join('|'));
+await page.click('[data-act="fsort"][data-v="name"]');
+ord = await names('pt');
+ok(ord.join('|') === [...ord].sort((a, b) => a.localeCompare(b, 'fr')).join('|'), 'tri par nom', ord.join('|'));
+ok(await page.evaluate(() => ui.fsort) === 'name', 'tri mémorisé');
+await page.fill('[data-flt="pt"]', 'electricite');
+ord = await names('pt');
+ok(ord.length === 1 && ord[0] === 'Électricité' && /1 résultat · total 84/.test(await page.textContent('[data-cnt="pt"]')), 'recherche sans accent ni majuscule : résultat, nombre et total', ord.join('|'));
+await page.fill('[data-flt="pt"]', 'zzz');
+ok((await names('pt')).length === 0 && /Aucune dépense/.test(await page.textContent('[data-cnt="pt"]')), 'recherche sans résultat');
+await page.fill('[data-flt="pt"]', '');
+ok((await names('pt')).length === 5, 'recherche effacée : toute la liste revient');
+await page.click('[data-act="foyersub"][data-v="communes"]');
+await page.fill('[data-flt="com"]', 'COUR');
+ok((await names('com')).join('|') === 'Courses', 'Dépenses communes : recherche par objet');
+await page.click('[data-act="back"]');
+await page.click('[data-act="quick"]'); await page.click('[data-act="quickcharge"]');
+ok(await page.inputValue('#c-d') === String(new Date().getDate()), 'nouvelle dépense : jour prérempli avec la date du jour');
+await page.fill('#c-n', 'Pharmacie'); await page.fill('#c-a', '12,5'); await page.fill('#c-d', '40'); await page.click('#f-charge [type=submit]');
+ok(await page.isVisible('#f-charge'), 'jour invalide refusé');
+await page.fill('#c-d', '3'); await page.click('#f-charge [type=submit]');
+ok(await page.evaluate(() => S.pot[monthKey()].items.find(i => i.n === 'Pharmacie')?.d) === 3, 'jour enregistré avec la dépense');
+ok(await page.evaluate(() => { const k = monthKey(), n = addMonths(k, 1); S.pot[k].items.find(i => i.n === 'Pharmacie').r = true; delete S.pot[n]; return seedMonth(n).then(() => S.pot[n].items.find(i => i.n === 'Pharmacie')?.d); }) === 3, 'charge fixe reprise le mois suivant avec son jour');
+
+console.log('Solde calculé');
+const sol = await page.evaluate(() => { const a = S.accounts.find(x => !isCash(x)), k = monthKey(), prev = addMonths(k, -1);
+  S.entries[prev][a.id] = { value: 2554.28 }; S.entries[k][a.id] = { auto: true, value: 0, moves: [{ d: 2, a: -839 }] }; refreshAuto(); return { v: S.entries[k][a.id].value, s: numStr(1715.2800000000002), s2: numStr(0.1 + 0.2) }; });
+ok(sol.v === 1715.28 && sol.s === '1715,28' && sol.s2 === '0,3', 'solde calculé arrondi au centime, champs sans décimales parasites', JSON.stringify(sol));
+
 console.log('Contrôle du mois');
 const ctrl = async setup => { await fresh(); return page.evaluate(src => { const k = monthKey(), prev = addMonths(k, -1); eval(src); const c = controlOf(k); return { e: Math.round(c.ecart * 100) / 100, f: Math.round(c.ecartFin * 100) / 100, a: Math.round(c.attente * 100) / 100 }; }, setup); };
 let r = await ctrl('');

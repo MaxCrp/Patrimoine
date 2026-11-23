@@ -1,5 +1,16 @@
 [
  {
+  "version": "1.19",
+  "date": "2026-11-23",
+  "titre": "Trier et rechercher les dépenses",
+  "nouveautes": [
+   "Foyer : recherche par objet dans « À pointer », « Dépenses communes » et « Mes charges perso », avec le nombre de résultats et leur total.",
+   "Tri des dépenses par date, par montant ou par nom ; ton choix est retenu.",
+   "Les dépenses ont désormais un jour (prérempli avec la date du jour), repris avec les charges fixes le mois suivant.",
+   "Correctif : le solde calculé depuis les mouvements s’affiche arrondi au centime."
+  ]
+ },
+ {
   "version": "1.18",
   "date": "2026-11-18",
   "titre": "Bienvenue et prise en main",
