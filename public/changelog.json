@@ -1,5 +1,16 @@
 [
  {
+  "version": "1.20",
+  "date": "2026-12-14",
+  "titre": "Résumé réorganisé et coût de l’IA",
+  "nouveautes": [
+   "Foyer › À pointer : filtre Toutes, Communes ou Perso.",
+   "Remboursement : les charges sont proposées de la plus récente à la plus ancienne.",
+   "Les statistiques passent de l’Accueil au Résumé, au-dessus du contrôle du mois ; le détail des calculs du contrôle s’affiche à la demande.",
+   "Analyse par IA : consommation du mois en euros (estimée), coût de chaque analyse avant l’envoi, plafond mensuel facultatif et tarifs modifiables dans Réglages."
+  ]
+ },
+ {
   "version": "1.19.3",
   "date": "2026-12-14",
   "titre": "Analyse avec les modèles qui réfléchissent",

@@ -207,6 +207,50 @@ ok(!cut.done && /coupée avant la fin/.test(cut.sheet) && /sans raisonnement/.te
 ok(await page.evaluate(() => AI.mistral.body('m', 's', 't').max_tokens >= 4000 && AI.anthropic.body('m', 's', 't').max_tokens >= 4000), 'longueur de réponse permise relevée (4 000 jetons)');
 await page.evaluate(() => { closeSheet(); S.settings.ai = null; });
 
+console.log('v1.20');
+await fresh();
+await page.click('.tab[data-view="foyer"]');
+await page.click('[data-act="ptkind"][data-v="c"]');
+let kinds = await page.evaluate(() => [...document.querySelectorAll('[data-list="pt"] > li')].filter(li => !li.hidden).map(li => li.dataset.kind));
+ok(kinds.length === 4 && kinds.every(k => k === 'c') && /4 résultats/.test(await page.textContent('[data-cnt="pt"]')), 'À pointer › Communes : seulement les dépenses communes, nombre et total', kinds.join());
+await page.click('[data-act="ptkind"][data-v="p"]');
+kinds = await page.evaluate(() => [...document.querySelectorAll('[data-list="pt"] > li')].filter(li => !li.hidden).map(li => li.dataset.kind));
+ok(kinds.length === 1 && kinds[0] === 'p' && await page.evaluate(() => ui.ptKind) === 'p', 'À pointer › Perso, choix mémorisé');
+await page.click('[data-act="ptkind"][data-v="all"]');
+const ref = await page.evaluate(() => { const k = monthKey(), prev = addMonths(k, -1);
+  S.pot[prev] ||= { items: [], transfers: [] }; S.pot[prev].perso = [{ id: 'o1', n: 'Ancienne', a: 10, r: false, d: 28 }];
+  S.pot[k].perso = [{ id: 'a1', n: 'Sans jour', a: 5, r: false }, { id: 'a2', n: 'Le 3', a: 5, r: false, d: 3 }, { id: 'a3', n: 'Le 20', a: 5, r: false, d: 20 }];
+  return refundableCharges().map(x => x.c.n); });
+ok(ref.join('|') === 'Le 20|Le 3|Sans jour|Ancienne', 'remboursement : charges triées par date (mois, puis jour ; sans jour en fin de mois)', ref.join('|'));
+await page.click('.tab[data-view="home"]');
+ok(!(await page.$('.statsec')), 'Accueil : plus de statistiques');
+await page.click('.tab[data-view="resume"]');
+const rs = await page.evaluate(() => { const st = document.querySelector('.statsec'), ct = document.querySelector('.ctrlsec'); return { st: !!st, ct: !!ct, order: st && ct ? !!(st.compareDocumentPosition(ct) & Node.DOCUMENT_POSITION_FOLLOWING) : null, why: !!document.querySelector('.why-h, .ctrl-det') }; });
+ok(rs.st && rs.ct && rs.order, 'Résumé : statistiques, puis contrôle juste en dessous', JSON.stringify(rs));
+ok(!rs.why, 'Contrôle : détail des calculs masqué par défaut');
+await page.click('[data-act="ctrldetail"]');
+ok(await page.evaluate(() => !!document.querySelector('.ctrlsec .why-h, .ctrlsec .ctrl-det') && ui.ctrlDetail === true), '« Afficher le détail des calculs » : détail visible, choix mémorisé');
+await page.click('[data-act="ctrldetail"]');
+// Consommation de l'API
+let sent = 0;
+await page.route('https://api.anthropic.com/**', r => {
+  const h = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'content-type': 'application/json' };
+  if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: h });
+  sent++; return r.fulfill({ status: 200, headers: h, body: JSON.stringify({ content: [{ type: 'text', text: '## Tendance\nok' }], usage: { input_tokens: 10000, output_tokens: 500 } }) });
+});
+const use = await page.evaluate(async () => { S.settings.ai = { provider: 'anthropic', key: 'k', model: 'claude-sonnet-5' }; S.settings.aiCost = {}; S.settings.aiUse = {};
+  await runAnalysis(monthKey()); const m = aiMonth(); return { n: m.n, cost: m.cost, inT: m.inT, line: aiUseLine() }; });
+// 10 000 × 3 $ + 500 × 15 $ par million = 0,0375 $ × 0,9 = 0,03375 €
+ok(use.n === 1 && use.inT === 10000 && Math.abs(use.cost - 0.03375) < 1e-6 && /1 appel · environ 0,03/.test(use.line), 'consommation : jetons et coût estimé notés pour le mois', JSON.stringify(use));
+ok(/Ce mois-ci : 1 appel/.test(await page.evaluate(() => { go('resume'); return document.querySelector('main').innerText; })), 'Résumé › Analyse : consommation du mois et coût estimé');
+const sentBefore = sent;
+const capd = await page.evaluate(async () => { S.settings.aiCost = { cap: 0.01 }; delete S.analyses[monthKey()]; await runAnalysis(monthKey()); return !!S.analyses[monthKey()]; });
+ok(!capd && sent === sentBefore, 'plafond dépassé : confirmation demandée, rien n’est envoyé si refusé');
+await page.evaluate(() => { S.settings.aiCost = {}; sheetAI(); });
+ok(/Consommation/.test(await page.textContent('.sheet')) && await page.isVisible('#ai-cap'), 'Réglages › Analyse par IA : consommation, tarifs et plafond');
+await page.evaluate(() => { closeSheet(); S.settings.ai = null; });
+await page.unroute('https://api.anthropic.com/**');
+
 console.log('Versions');
 await fresh();
 await page.click('[data-act="settings"]'); await page.click('[data-act="setpage"][data-p="versions"]');

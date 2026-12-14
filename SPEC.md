@@ -252,18 +252,18 @@ Patrimoine va être partagée avec des amis : chacun l'installe sur son iPhone, 
 - [x] Réponse coupée : message explicite (modèle en cause, conseil de choisir un modèle sans raisonnement).
 - [x] Tests : réponse coupée pendant la réflexion, longueur maximale.
 
-### v1.20 — Filtres, remboursements, Résumé réorganisé, consommation de l'API (demandée le 14/12/2026, à lancer)
-- [ ] Foyer › « À pointer » : filtre « Toutes / Communes / Perso » à côté de la recherche et du tri ; nombre et total affichés suivent le filtre ; choix mémorisé.
-- [ ] Remboursement : dans la liste « Charge remboursée », dépenses triées par date (la plus récente d'abord : mois, puis jour), celles sans jour en fin de leur mois.
-- [ ] Résumé › Contrôle : bouton « Afficher le détail des calculs / Masquer le détail ». Masqué : seules les lignes principales du contrôle et l'écart restent visibles ; « D'où vient l'écart » et « Détail ligne par ligne » n'apparaissent qu'en mode détail. Choix mémorisé (masqué par défaut).
-- [ ] Statistiques : quittent l'onglet Accueil et vont dans l'onglet Résumé, à la place du contrôle ; le contrôle passe juste en dessous des statistiques.
+### v1.20 — 14/12/2026 — Filtres, remboursements, Résumé réorganisé, consommation de l'API
+- [x] Foyer › « À pointer » : filtre « Toutes / Communes / Perso » à côté de la recherche et du tri ; nombre et total affichés suivent le filtre ; choix mémorisé.
+- [x] Remboursement : dans la liste « Charge remboursée », dépenses triées par date (la plus récente d'abord : mois, puis jour), celles sans jour en fin de leur mois.
+- [x] Résumé › Contrôle : bouton « Afficher le détail des calculs / Masquer le détail ». Masqué : seules les lignes principales du contrôle et l'écart restent visibles ; « D'où vient l'écart » et « Détail ligne par ligne » n'apparaissent qu'en mode détail. Choix mémorisé (masqué par défaut).
+- [x] Statistiques : quittent l'onglet Accueil et vont dans l'onglet Résumé, à la place du contrôle ; le contrôle passe juste en dessous des statistiques.
 **Consommation de l'API d'IA** (ajoutée le 14/12/2026 : budget API épuisé sans le savoir)
-- [ ] Chaque appel (analyse et test de la clé) note le nombre de jetons envoyés et reçus, tel que le service le renvoie, et son coût estimé en euros.
-- [ ] Tarif par million de jetons (entrée, sortie) prérempli selon le service et le modèle, modifiable dans Réglages › Analyse par IA, avec le taux de change dollar → euro pour les services facturés en dollars.
-- [ ] Réglages › Analyse par IA et section Analyse du Résumé : « Ce mois-ci : N appels · environ X € » ; historique des 6 derniers mois.
-- [ ] Plafond mensuel facultatif (en euros) : au-delà, l'analyse demande confirmation avant d'envoyer ; coût estimé de l'analyse affiché avant l'envoi.
-- [ ] Le coût reste une estimation : le montant facturé fait foi sur la console du service (lien affiché).
-- [ ] Tests : filtre communes/perso, ordre des remboursements, détail affiché ou masqué, statistiques dans le Résumé, consommation et plafond de l'API.
+- [x] Chaque appel (analyse et test de la clé) note le nombre de jetons envoyés et reçus, tel que le service le renvoie, et son coût estimé en euros.
+- [x] Tarif par million de jetons (entrée, sortie) prérempli selon le service et le modèle, modifiable dans Réglages › Analyse par IA, avec le taux de change dollar → euro pour les services facturés en dollars.
+- [x] Réglages › Analyse par IA et section Analyse du Résumé : « Ce mois-ci : N appels · environ X € » ; historique des 6 derniers mois.
+- [x] Plafond mensuel facultatif (en euros) : au-delà, l'analyse demande confirmation avant d'envoyer ; coût estimé de l'analyse affiché avant l'envoi.
+- [x] Le coût reste une estimation : le montant facturé fait foi sur la console du service (lien affiché).
+- [x] Tests : filtre communes/perso, ordre des remboursements, détail affiché ou masqué, statistiques dans le Résumé, consommation et plafond de l'API.
 
 ### v1.21 — Saisie plus rapide, d'après le suivi d'utilisation (demandée le 14/12/2026, à lancer)
 Tirée du journal du 5/11 au 14/12/2026 (74 sessions, 962 gestes).
