@@ -29,7 +29,7 @@ const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 393, height: 852 } });
 const errors = [];
 page.on('pageerror', e => errors.push(e.message));
-page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
 
 // Données de démo avec un foyer à deux, budget du mois équilibré au centime
 const DEMO_FOYER = () => {
@@ -162,6 +162,31 @@ ok(upd.fetched, 'historique publié lu avant une mise à jour (changelog.json)')
 ok(/Nouvelle version disponible : 9\.9 · Essai/.test(upd.bar) && !/ne l’installe pas/.test(upd.bar), 'bandeau de mise à jour : version et titre, sans « ne l’installe pas »', upd.bar);
 ok(/Une nouveauté/.test(upd.sheet), '« Nouveautés » : ce qu’apporte la version proposée');
 await page.evaluate(() => { closeSheet(); code.status = 'ok'; paintCode(); });
+
+console.log('Analyse par IA');
+await fresh();
+let aiMode = 'ok';
+await page.route('https://api.anthropic.com/**', r => {
+  const h = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'content-type': 'application/json' };
+  if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: h });
+  if (aiMode === 'down') return r.abort('internetdisconnected');
+  if (aiMode === 'key') return r.fulfill({ status: 401, headers: h, body: JSON.stringify({ error: { type: 'authentication_error', message: 'invalid x-api-key' } }) });
+  return r.fulfill({ status: 200, headers: h, body: JSON.stringify({ content: [{ type: 'text', text: '## Tendance\nStable.' }] }) });
+});
+const ana = async setup => page.evaluate(async src => { S.settings.ai = { provider: 'anthropic', key: 'sk-test', model: '' }; resumeMonth = monthKey(); go('resume'); delete S.analyses[monthKey()];
+  eval(src); await runAnalysis(monthKey()); return { done: !!S.analyses[monthKey()], sheet: document.querySelector('.sheet')?.innerText || '' }; }, setup);
+let a1 = await ana('');
+ok(a1.done && !a1.sheet, 'analyse réussie', a1.sheet);
+a1 = await ana(`const s0 = summary, bad = addMonths(monthKey(), -1); window.__s0 = s0; summary = k => { if (k === bad) throw new Error('mois cassé'); return s0(k); };`);
+await page.evaluate(() => { summary = window.__s0; });
+ok(a1.done && /mis de côté/.test(a1.sheet) && /mois cassé/.test(a1.sheet), 'un mois au résumé illisible : analyse faite sans lui, mois et détail signalés', a1.sheet);
+await page.evaluate(() => closeSheet()); aiMode = 'down';
+a1 = await ana('');
+ok(!a1.done && /Impossible de joindre/.test(a1.sheet) && /Détail technique/.test(a1.sheet), 'service injoignable : fiche avec le détail technique', a1.sheet);
+await page.evaluate(() => closeSheet()); aiMode = 'key';
+a1 = await ana('');
+ok(!a1.done && /Analyse impossible/.test(a1.sheet) && /401|clé/i.test(a1.sheet), 'clé refusée : fiche avec la raison', a1.sheet);
+await page.evaluate(() => { closeSheet(); S.settings.ai = null; }); aiMode = 'ok';
 
 console.log('Versions');
 await fresh();

@@ -237,6 +237,12 @@ Patrimoine va être partagée avec des amis : chacun l'installe sur son iPhone, 
 - [x] Champs de saisie : tout montant affiché arrondi au centime, y compris pour les soldes déjà enregistrés avec ce défaut (corrigés à la prochaine ouverture).
 - [x] Test : solde calculé avec des montants à virgule, affichage sans décimales parasites.
 
+#### v1.19.1 — 14/12/2026 — Correctif de l'analyse par IA (bug signalé, traité directement)
+- [x] « Tester la clé » réussissait mais « Analyser » affichait « connexion impossible ». L'analyse prépare le résumé des 6 derniers mois : une erreur interne pendant cette préparation (dont le message, long sur iPhone, était remplacé par « vérifie ta connexion et ta clé ») bloquait tout. Un mois au résumé illisible est maintenant mis de côté et signalé, avec le détail technique.
+- [x] Chaque échec ouvre une fiche qui dit l'étape en cause (préparation, envoi, réponse) avec le détail technique ; délai maximal de 90 secondes.
+- [x] L'onglet Résumé ne se bloque plus sur un mois au résumé illisible.
+- [x] Tests : analyse réussie, mois illisible, service injoignable, clé refusée.
+
 ### v1.20 — Filtres, remboursements, Résumé réorganisé (demandée le 14/12/2026, à lancer)
 - [ ] Foyer › « À pointer » : filtre « Toutes / Communes / Perso » à côté de la recherche et du tri ; nombre et total affichés suivent le filtre ; choix mémorisé.
 - [ ] Remboursement : dans la liste « Charge remboursée », dépenses triées par date (la plus récente d'abord : mois, puis jour), celles sans jour en fin de leur mois.

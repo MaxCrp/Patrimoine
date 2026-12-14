@@ -2696,7 +2696,7 @@ function vResumeText(ms) {
       ${cfg?.key ? '<p class="explain">L’analyse envoie le résumé ci-dessous au service configuré, avec les mois précédents pour dégager des tendances.</p>' : '<p class="explain">Sans clé d’API, l’app reste entièrement hors ligne : copie le résumé et colle-le dans une conversation avec Claude.</p>'}</section>
     <section style="margin-top:22px"><h2>Résumé envoyé</h2>
       <label class="check"><input type="checkbox" id="round" ${rounding ? 'checked' : ''}>Arrondir les montants</label>
-      <pre class="summary" id="sumtext">${esc(summary(resumeMonth))}</pre>
+      <pre class="summary" id="sumtext">${esc((() => { try { return summary(resumeMonth); } catch (e) { return 'Le résumé de ce mois n’a pas pu être préparé. Détail technique : ' + (e?.message || e); } })())}</pre>
       <div class="row2" style="margin-top:12px"><button class="btn" data-act="copy">Copier</button><button class="btn" data-act="share">Partager</button></div>
       <p class="explain">Il ne contient ni nom de compte ni établissement.</p></section>`;
 }
@@ -3085,7 +3085,11 @@ Concentre-toi sur les points de vigilance à court terme : régularité de l'ép
 
 function aiPayload(F, n = 6) {
   const ms = months().filter(k => k <= F).slice(-n);
-  return ms.map(k => summary(k)).join('\n\n-----\n\n');
+  // Un mois dont le résumé ne se calcule pas est mis de côté (et signalé) au lieu de bloquer toute l'analyse
+  const parts = [], skipped = [];
+  for (const k of ms) { try { parts.push(summary(k)); } catch (e) { skipped.push({ k, msg: String(e?.message || e) }); console.warn('Résumé de ' + k, e); } }
+  aiPayload.skipped = skipped;
+  return parts.join('\n\n-----\n\n');
 }
 // Message d'erreur détaillé : le code HTTP seul ne dit pas si c'est la clé, la facturation ou le modèle
 async function apiError(r) {
@@ -3121,22 +3125,43 @@ async function testKey() {
 }
 const sheetMsgLong = (title, msg) => openSheet(`<h2>${esc(title)}</h2><p style="white-space:pre-wrap">${esc(msg)}</p>
   <div class="stack-form"><button class="btn wide" data-act="setpage" data-p="ai">Retour</button></div>`);
+// Analyse : chaque échec dit à quelle étape il s'est produit, avec le détail technique, dans une fiche qui reste affichée
+const sheetAiErr = (title, msg, detail) => openSheet(`<h2>${esc(title)}</h2><p style="white-space:pre-wrap">${esc(msg)}</p>
+  ${detail ? `<p class="small" style="white-space:pre-wrap">Détail technique : ${esc(detail)}</p>` : ''}
+  <div class="stack-form"><button class="btn wide" data-act="setpage" data-p="ai">Réglages de l’analyse</button><button class="btn ghost wide" data-act="close">Fermer</button></div>`);
 async function runAnalysis(F) {
   const cfg = S.settings.ai;
   if (!cfg?.key) { sheetAI(); return; }
   const P = AI[cfg.provider] || AI.anthropic;
   const btn = $('#analyse-btn'); if (btn) { btn.disabled = true; btn.textContent = 'Analyse en cours…'; }
   const nb = months().filter(k => k <= F).slice(-6).length;
+  // 1. Préparation du résumé (sur l'iPhone)
+  let payload;
+  try { payload = aiPayload(F); } catch (e) { payload = ''; aiPayload.skipped = [{ k: F, msg: String(e?.message || e) }]; }
+  const skipped = aiPayload.skipped || [];
+  if (!payload) { render(); return sheetAiErr('Analyse impossible', 'Le résumé de tes mois n’a pas pu être préparé sur l’iPhone : rien n’a été envoyé.', skipped.map(x => `${monthLabel(x.k)} : ${x.msg}`).join('\n')); }
+  // 2. Envoi au service, avec un délai maximal
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 90e3);
+  let r;
+  try { r = await fetch(P.url, { method: 'POST', headers: P.head(cfg.key), body: JSON.stringify(P.body(cfg.model || P.model, AI_SYS, payload)), signal: ctl.signal }); }
+  catch (e) {
+    clearTimeout(timer); render();
+    return e?.name === 'AbortError'
+      ? sheetAiErr('Analyse impossible', `${P.label} n’a pas répondu en 90 secondes. Réessaie dans un moment.`)
+      : sheetAiErr('Analyse impossible', `Impossible de joindre ${P.label}. Vérifie ta connexion ; si le test de la clé fonctionne, réessaie.`, String(e?.message || e));
+  }
+  clearTimeout(timer);
+  // 3. Lecture de la réponse
   try {
-    const r = await fetch(P.url, { method: 'POST', headers: P.head(cfg.key), body: JSON.stringify(P.body(cfg.model || P.model, AI_SYS, aiPayload(F))) });
-    if (!r.ok) { render(); return sheetMsgLong('Analyse impossible', await apiError(r)); }
+    if (!r.ok) { render(); return sheetAiErr('Analyse impossible', await apiError(r)); }
     const txt = P.read(await r.json()).trim();
     if (!txt) throw new Error('Réponse vide.');
-    S.analyses[F] = { t: txt, at: Date.now(), p: cfg.provider, n: nb, rounded: rounding };
+    S.analyses[F] = { t: txt, at: Date.now(), p: cfg.provider, n: nb - skipped.length, rounded: rounding };
     await save(); render();
+    if (skipped.length) sheetAiErr('Analyse faite, avec une réserve', `${plural(skipped.length, 'mois a été mis', 'mois ont été mis')} de côté, faute d’avoir pu préparer son résumé : ${skipped.map(x => monthLabel(x.k)).join(', ')}. Envoie-moi cette fiche pour que je corrige ce mois.`, skipped.map(x => `${monthLabel(x.k)} : ${x.msg}`).join('\n'));
   } catch (e) {
     render();
-    toast(e.message && e.message.length < 90 ? e.message : 'Analyse impossible : vérifie ta connexion et ta clé');
+    sheetAiErr('Analyse impossible', `La réponse de ${P.label} n’a pas pu être lue.`, String(e?.message || e));
   }
 }
 function aiHtml(t) {

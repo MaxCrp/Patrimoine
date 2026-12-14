@@ -1,5 +1,15 @@
 [
  {
+  "version": "1.19.1",
+  "date": "2026-12-14",
+  "titre": "Correctif de l’analyse par IA",
+  "nouveautes": [
+   "L’analyse ne s’arrête plus si le résumé d’un mois ne peut pas être préparé : ce mois est mis de côté et signalé.",
+   "En cas d’échec, une fiche indique l’étape en cause (préparation, envoi, réponse) et le détail technique, au lieu d’un message vague.",
+   "L’analyse signale un service qui ne répond pas au bout de 90 secondes."
+  ]
+ },
+ {
   "version": "1.19",
   "date": "2026-11-23",
   "titre": "Trier et rechercher les dépenses",
