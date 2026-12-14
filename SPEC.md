@@ -236,3 +236,10 @@ Patrimoine va être partagée avec des amis : chacun l'installe sur son iPhone, 
 - [x] Solde calculé depuis les mouvements (solde du mois précédent + mouvements) : arrondi au centime à l'enregistrement. Le calcul en virgule flottante donnait par exemple 1715,2800000000002 €, affiché tel quel dans « Soldes des comptes ».
 - [x] Champs de saisie : tout montant affiché arrondi au centime, y compris pour les soldes déjà enregistrés avec ce défaut (corrigés à la prochaine ouverture).
 - [x] Test : solde calculé avec des montants à virgule, affichage sans décimales parasites.
+
+### v1.20 — Filtres, remboursements, Résumé réorganisé (demandée le 14/12/2026, à lancer)
+- [ ] Foyer › « À pointer » : filtre « Toutes / Communes / Perso » à côté de la recherche et du tri ; nombre et total affichés suivent le filtre ; choix mémorisé.
+- [ ] Remboursement : dans la liste « Charge remboursée », dépenses triées par date (la plus récente d'abord : mois, puis jour), celles sans jour en fin de leur mois.
+- [ ] Résumé › Contrôle : bouton « Afficher le détail des calculs / Masquer le détail ». Masqué : seules les lignes principales du contrôle et l'écart restent visibles ; « D'où vient l'écart » et « Détail ligne par ligne » n'apparaissent qu'en mode détail. Choix mémorisé (masqué par défaut).
+- [ ] Statistiques : quittent l'onglet Accueil et vont dans l'onglet Résumé, à la place du contrôle ; le contrôle passe juste en dessous des statistiques.
+- [ ] Tests : filtre communes/perso, ordre des remboursements, détail affiché ou masqué, statistiques dans le Résumé.
