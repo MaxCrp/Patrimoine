@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.19.3",
+    "date": "2026-12-14",
+    "titre": "Analyse avec les modèles qui réfléchissent",
+    "nouveautes": [
+      "Les modèles qui « réfléchissent » avant de répondre ont désormais assez de place pour écrire leur réponse.",
+      "Si une réponse est coupée, l’app l’explique et indique le modèle en cause."
+    ]
+  },
+  {
     "version": "1.19.2",
     "date": "2026-12-14",
     "titre": "Analyse avec Mistral",

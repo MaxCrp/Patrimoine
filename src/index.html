@@ -3061,19 +3061,24 @@ const pkDone = after => { if (after === 'close') { closeSheet(); render(); } els
    La politique de sécurité du navigateur (CSP) limite les destinations possibles à ces deux API. */
 // Texte d'une réponse d'IA : chaîne, ou liste de morceaux { type: 'text', text } (les morceaux de réflexion sont ignorés)
 const aiText = c => typeof c === 'string' ? c : Array.isArray(c) ? c.filter(x => x && (x.type === 'text' || x.type == null) && typeof x.text === 'string').map(x => x.text).join('\n') : '';
+// Longueur maximale d'une réponse : large, car les modèles qui « réfléchissent » comptent leur réflexion dedans.
+// Seuls les jetons réellement produits sont facturés ; la réponse elle-même reste limitée à 200 mots par la consigne.
+const AI_MAX = 4000;
 const AI = {
   anthropic: {
     label: 'Claude (Anthropic)', model: 'claude-sonnet-5', keyUrl: 'console.anthropic.com',
     url: 'https://api.anthropic.com/v1/messages',
     head: k => ({ 'content-type': 'application/json', 'x-api-key': k, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }),
-    body: (m, sys, txt) => ({ model: m, max_tokens: 900, system: sys, messages: [{ role: 'user', content: txt }] }),
+    body: (m, sys, txt) => ({ model: m, max_tokens: AI_MAX, system: sys, messages: [{ role: 'user', content: txt }] }),
+    cut: d => d.stop_reason === 'max_tokens',
     read: d => aiText(d.content),
   },
   mistral: {
     label: 'Mistral (hébergé en Europe)', model: 'mistral-large-latest', keyUrl: 'console.mistral.ai',
     url: 'https://api.mistral.ai/v1/chat/completions',
     head: k => ({ 'content-type': 'application/json', authorization: 'Bearer ' + k }),
-    body: (m, sys, txt) => ({ model: m, max_tokens: 900, messages: [{ role: 'system', content: sys }, { role: 'user', content: txt }] }),
+    body: (m, sys, txt) => ({ model: m, max_tokens: AI_MAX, messages: [{ role: 'system', content: sys }, { role: 'user', content: txt }] }),
+    cut: d => d.choices?.[0]?.finish_reason === 'length',
     // Le contenu est un texte, ou (modèles récents) une liste de morceaux : seuls les morceaux de texte sont gardés
     read: d => aiText(d.choices?.[0]?.message?.content),
   },
@@ -3157,8 +3162,10 @@ async function runAnalysis(F) {
   // 3. Lecture de la réponse
   try {
     if (!r.ok) { render(); return sheetAiErr('Analyse impossible', await apiError(r)); }
-    const txt = P.read(await r.json()).trim();
-    if (!txt) throw new Error('Réponse vide.');
+    const d = await r.json(), txt = P.read(d).trim();
+    if (!txt) { render(); return sheetAiErr('Analyse impossible', P.cut?.(d)
+      ? `La réponse de ${P.label} a été coupée avant la fin : le modèle ${cfg.model || P.model} a probablement utilisé toute la longueur permise pour « réfléchir ». Choisis un modèle sans raisonnement dans Réglages › Analyse par IA, ou réessaie.`
+      : `${P.label} a répondu sans texte.`, `modèle ${cfg.model || P.model}`); }
     S.analyses[F] = { t: txt, at: Date.now(), p: cfg.provider, n: nb - skipped.length, rounded: rounding };
     await save(); render();
     if (skipped.length) sheetAiErr('Analyse faite, avec une réserve', `${plural(skipped.length, 'mois a été mis', 'mois ont été mis')} de côté, faute d’avoir pu préparer son résumé : ${skipped.map(x => monthLabel(x.k)).join(', ')}. Envoie-moi cette fiche pour que je corrige ce mois.`, skipped.map(x => `${monthLabel(x.k)} : ${x.msg}`).join('\n'));

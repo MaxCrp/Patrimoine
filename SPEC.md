@@ -247,6 +247,11 @@ Patrimoine va être partagée avec des amis : chacun l'installe sur son iPhone, 
 - [x] Vraie cause de l'échec de l'analyse, révélée par la fiche d'erreur de la v1.19.1 : les modèles récents de Mistral renvoient leur réponse sous forme de liste de morceaux (réflexion, texte) et non d'un texte unique ; l'app ne savait pas la lire. Le test de la clé passait car il ne lit pas la réponse. Seuls les morceaux de texte sont maintenant gardés (même lecture pour Anthropic).
 - [x] Test : réponse Mistral en plusieurs morceaux.
 
+#### v1.19.3 — 14/12/2026 — Réponse vide de Mistral (bug signalé, traité directement)
+- [x] « Réponse vide » : le modèle utilisé raisonne avant de répondre, et cette réflexion entre dans la longueur maximale demandée (900 jetons) ; la réponse était coupée avant le texte. Longueur maximale portée à 4 000 jetons (seuls les jetons produits sont facturés ; la consigne limite toujours la réponse à 200 mots).
+- [x] Réponse coupée : message explicite (modèle en cause, conseil de choisir un modèle sans raisonnement).
+- [x] Tests : réponse coupée pendant la réflexion, longueur maximale.
+
 ### v1.20 — Filtres, remboursements, Résumé réorganisé, consommation de l'API (demandée le 14/12/2026, à lancer)
 - [ ] Foyer › « À pointer » : filtre « Toutes / Communes / Perso » à côté de la recherche et du tri ; nombre et total affichés suivent le filtre ; choix mémorisé.
 - [ ] Remboursement : dans la liste « Charge remboursée », dépenses triées par date (la plus récente d'abord : mois, puis jour), celles sans jour en fin de leur mois.

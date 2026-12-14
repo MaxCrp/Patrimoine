@@ -194,6 +194,17 @@ await page.route('https://api.mistral.ai/**', r => {
 });
 const mi = await page.evaluate(async () => { S.settings.ai = { provider: 'mistral', key: 'k', model: '' }; delete S.analyses[monthKey()]; await runAnalysis(monthKey()); return { t: S.analyses[monthKey()]?.t, sheet: document.querySelector('.sheet')?.innerText || '' }; });
 ok(mi.t === '## Tendance\nRéponse en morceaux.' && !mi.sheet, 'Mistral : réponse en plusieurs morceaux lue (réflexion ignorée)', JSON.stringify(mi));
+await page.evaluate(() => closeSheet());
+await page.unroute('https://api.mistral.ai/**');
+await page.route('https://api.mistral.ai/**', r => {
+  const h = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'content-type': 'application/json' };
+  if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: h });
+  const max = JSON.parse(r.request().postData()).max_tokens;
+  return r.fulfill({ status: 200, headers: h, body: JSON.stringify({ choices: [{ finish_reason: 'length', message: { content: [{ type: 'thinking', thinking: [{ type: 'text', text: 'x'.repeat(10) }] }] } }], _max: max }) });
+});
+const cut = await page.evaluate(async () => { delete S.analyses[monthKey()]; await runAnalysis(monthKey()); return { done: !!S.analyses[monthKey()], sheet: document.querySelector('.sheet')?.innerText || '' }; });
+ok(!cut.done && /coupée avant la fin/.test(cut.sheet) && /sans raisonnement/.test(cut.sheet), 'réponse coupée pendant la réflexion : message explicite', cut.sheet);
+ok(await page.evaluate(() => AI.mistral.body('m', 's', 't').max_tokens >= 4000 && AI.anthropic.body('m', 's', 't').max_tokens >= 4000), 'longueur de réponse permise relevée (4 000 jetons)');
 await page.evaluate(() => { closeSheet(); S.settings.ai = null; });
 
 console.log('Versions');
