@@ -249,3 +249,14 @@ Patrimoine va être partagée avec des amis : chacun l'installe sur son iPhone, 
 - [ ] Résumé › Contrôle : bouton « Afficher le détail des calculs / Masquer le détail ». Masqué : seules les lignes principales du contrôle et l'écart restent visibles ; « D'où vient l'écart » et « Détail ligne par ligne » n'apparaissent qu'en mode détail. Choix mémorisé (masqué par défaut).
 - [ ] Statistiques : quittent l'onglet Accueil et vont dans l'onglet Résumé, à la place du contrôle ; le contrôle passe juste en dessous des statistiques.
 - [ ] Tests : filtre communes/perso, ordre des remboursements, détail affiché ou masqué, statistiques dans le Résumé.
+
+### v1.21 — Saisie plus rapide, d'après le suivi d'utilisation (demandée le 14/12/2026, à lancer)
+Tirée du journal du 5/11 au 14/12/2026 (74 sessions, 962 gestes).
+- [ ] Fiches de charge perso et de dépense commune : case « Déjà payée » cochée par défaut, qui pointe la dépense dès sa saisie (12 charges perso sur 29 étaient pointées juste après).
+- [ ] Bouton « Enregistrer et ajouter une autre » dans ces fiches et dans celle du remboursement (13 sessions avec plusieurs saisies d'affilée).
+- [ ] Répartition des dépenses communes : la fiche propose la dernière répartition utilisée ; réglage d'une répartition par défaut dans Réglages › Foyer (modifiée dans 11 dépenses sur 18).
+- [ ] Bouton + : cartes directes « Mouvement · <compte> » pour les 2 comptes les plus utilisés (mouvement en 2 gestes au lieu de 5 ; Livret A dans 12 cas sur 16).
+- [ ] Appui long sur une charge perso : « Enregistrer un remboursement », dépense déjà choisie (16 remboursements, tous liés à une dépense).
+- [ ] Réglages › Apparence : écran d'ouverture au choix (Accueil ou Foyer) ; Accueil par défaut.
+- [ ] Suivi d'utilisation : noter l'action choisie après « Solde ou mouvement » et le type de répartition choisi (jamais de montant).
+- [ ] Tests : chaque raccourci et chaque réglage.
