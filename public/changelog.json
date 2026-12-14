@@ -1,5 +1,13 @@
 [
  {
+  "version": "1.19.2",
+  "date": "2026-12-14",
+  "titre": "Analyse avec Mistral",
+  "nouveautes": [
+   "L’analyse par IA fonctionne de nouveau avec Mistral, dont les modèles récents envoient leur réponse en plusieurs morceaux."
+  ]
+ },
+ {
   "version": "1.19.1",
   "date": "2026-12-14",
   "titre": "Correctif de l’analyse par IA",

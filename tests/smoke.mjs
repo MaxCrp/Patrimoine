@@ -186,7 +186,15 @@ ok(!a1.done && /Impossible de joindre/.test(a1.sheet) && /Détail technique/.tes
 await page.evaluate(() => closeSheet()); aiMode = 'key';
 a1 = await ana('');
 ok(!a1.done && /Analyse impossible/.test(a1.sheet) && /401|clé/i.test(a1.sheet), 'clé refusée : fiche avec la raison', a1.sheet);
-await page.evaluate(() => { closeSheet(); S.settings.ai = null; }); aiMode = 'ok';
+await page.evaluate(() => closeSheet()); aiMode = 'ok';
+await page.route('https://api.mistral.ai/**', r => {
+  const h = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'content-type': 'application/json' };
+  if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: h });
+  return r.fulfill({ status: 200, headers: h, body: JSON.stringify({ choices: [{ message: { role: 'assistant', content: [{ type: 'thinking', thinking: [{ type: 'text', text: 'brouillon' }] }, { type: 'text', text: '## Tendance\nRéponse en morceaux.' }] } }] }) });
+});
+const mi = await page.evaluate(async () => { S.settings.ai = { provider: 'mistral', key: 'k', model: '' }; delete S.analyses[monthKey()]; await runAnalysis(monthKey()); return { t: S.analyses[monthKey()]?.t, sheet: document.querySelector('.sheet')?.innerText || '' }; });
+ok(mi.t === '## Tendance\nRéponse en morceaux.' && !mi.sheet, 'Mistral : réponse en plusieurs morceaux lue (réflexion ignorée)', JSON.stringify(mi));
+await page.evaluate(() => { closeSheet(); S.settings.ai = null; });
 
 console.log('Versions');
 await fresh();

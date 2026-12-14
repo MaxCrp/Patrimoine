@@ -3059,20 +3059,23 @@ const pkDone = after => { if (after === 'close') { closeSheet(); render(); } els
    Le texte envoyé est exactement le résumé affiché : arrondi, sans nom d'établissement.
    La clé est rangée dans le coffre chiffré, jamais dans le code de l'app.
    La politique de sécurité du navigateur (CSP) limite les destinations possibles à ces deux API. */
+// Texte d'une réponse d'IA : chaîne, ou liste de morceaux { type: 'text', text } (les morceaux de réflexion sont ignorés)
+const aiText = c => typeof c === 'string' ? c : Array.isArray(c) ? c.filter(x => x && (x.type === 'text' || x.type == null) && typeof x.text === 'string').map(x => x.text).join('\n') : '';
 const AI = {
   anthropic: {
     label: 'Claude (Anthropic)', model: 'claude-sonnet-5', keyUrl: 'console.anthropic.com',
     url: 'https://api.anthropic.com/v1/messages',
     head: k => ({ 'content-type': 'application/json', 'x-api-key': k, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }),
     body: (m, sys, txt) => ({ model: m, max_tokens: 900, system: sys, messages: [{ role: 'user', content: txt }] }),
-    read: d => (d.content || []).filter(c => c.type === 'text').map(c => c.text).join('\n'),
+    read: d => aiText(d.content),
   },
   mistral: {
     label: 'Mistral (hébergé en Europe)', model: 'mistral-large-latest', keyUrl: 'console.mistral.ai',
     url: 'https://api.mistral.ai/v1/chat/completions',
     head: k => ({ 'content-type': 'application/json', authorization: 'Bearer ' + k }),
     body: (m, sys, txt) => ({ model: m, max_tokens: 900, messages: [{ role: 'system', content: sys }, { role: 'user', content: txt }] }),
-    read: d => d.choices?.[0]?.message?.content || '',
+    // Le contenu est un texte, ou (modèles récents) une liste de morceaux : seuls les morceaux de texte sont gardés
+    read: d => aiText(d.choices?.[0]?.message?.content),
   },
 };
 const AI_SYS = `Tu aides un particulier français à suivre ses finances personnelles mois après mois. On te donne ses résumés mensuels, du plus ancien au plus récent.
