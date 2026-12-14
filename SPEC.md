@@ -265,13 +265,13 @@ Patrimoine va être partagée avec des amis : chacun l'installe sur son iPhone, 
 - [x] Le coût reste une estimation : le montant facturé fait foi sur la console du service (lien affiché).
 - [x] Tests : filtre communes/perso, ordre des remboursements, détail affiché ou masqué, statistiques dans le Résumé, consommation et plafond de l'API.
 
-### v1.21 — Saisie plus rapide, d'après le suivi d'utilisation (demandée le 14/12/2026, à lancer)
+### v1.21 — Saisie plus rapide, d'après le suivi d'utilisation (demandée le 14/12/2026, livrée le 14/12/2026)
 Tirée du journal du 5/11 au 14/12/2026 (74 sessions, 962 gestes).
-- [ ] Fiches de charge perso et de dépense commune : case « Déjà payée » cochée par défaut, qui pointe la dépense dès sa saisie (12 charges perso sur 29 étaient pointées juste après).
-- [ ] Bouton « Enregistrer et ajouter une autre » dans ces fiches et dans celle du remboursement (13 sessions avec plusieurs saisies d'affilée).
-- [ ] Répartition des dépenses communes : la fiche propose la dernière répartition utilisée ; réglage d'une répartition par défaut dans Réglages › Foyer (modifiée dans 11 dépenses sur 18).
-- [ ] Bouton + : cartes directes « Mouvement · <compte> » pour les 2 comptes les plus utilisés (mouvement en 2 gestes au lieu de 5 ; Livret A dans 12 cas sur 16).
-- [ ] Appui long sur une charge perso : « Enregistrer un remboursement », dépense déjà choisie (16 remboursements, tous liés à une dépense).
-- [ ] Réglages › Apparence : écran d'ouverture au choix (Accueil ou Foyer) ; Accueil par défaut.
-- [ ] Suivi d'utilisation : noter l'action choisie après « Solde ou mouvement » et le type de répartition choisi (jamais de montant).
-- [ ] Tests : chaque raccourci et chaque réglage.
+- [x] Fiches de charge perso et de dépense commune : case « Déjà payée » cochée par défaut, qui pointe la dépense dès sa saisie (12 charges perso sur 29 étaient pointées juste après).
+- [x] Bouton « Enregistrer et ajouter une autre » dans ces fiches et dans celle du remboursement (13 sessions avec plusieurs saisies d'affilée).
+- [x] Répartition des dépenses communes : la fiche propose la dernière répartition utilisée ; réglage d'une répartition par défaut dans Réglages › Foyer (modifiée dans 11 dépenses sur 18).
+- [x] Bouton + : cartes directes « Mouvement · <compte> » pour les 2 comptes les plus utilisés (mouvement en 2 gestes au lieu de 5 ; Livret A dans 12 cas sur 16).
+- [x] Appui long sur une charge perso : « Enregistrer un remboursement », dépense déjà choisie (16 remboursements, tous liés à une dépense).
+- [x] Réglages › Apparence : écran d'ouverture au choix (Accueil ou Foyer) ; Accueil par défaut.
+- [x] Suivi d'utilisation : noter l'action choisie après « Solde ou mouvement » et le type de répartition choisi (jamais de montant).
+- [x] Tests : chaque raccourci et chaque réglage.

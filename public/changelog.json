@@ -1,5 +1,18 @@
 [
  {
+  "version": "1.21",
+  "date": "2026-12-14",
+  "titre": "Saisie plus rapide",
+  "nouveautes": [
+   "Charges perso et dépenses communes : case « Déjà payée » cochée par défaut, la dépense est pointée dès sa saisie.",
+   "Bouton « Enregistrer et ajouter une autre » pour enchaîner les charges, dépenses et remboursements.",
+   "Dépense commune : la dernière répartition utilisée est proposée ; la répartition proposée se règle dans Réglages › Foyer.",
+   "Bouton + : « Mouvement · compte » pour tes deux comptes les plus utilisés, en deux gestes.",
+   "Appui long sur une charge perso : « Enregistrer un remboursement » en tête, la dépense déjà choisie.",
+   "Réglages › Apparence : choix de l’écran d’ouverture, Accueil ou Foyer."
+  ]
+ },
+ {
   "version": "1.20",
   "date": "2026-12-14",
   "titre": "Résumé réorganisé et coût de l’IA",

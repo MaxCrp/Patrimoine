@@ -251,6 +251,67 @@ ok(/Consommation/.test(await page.textContent('.sheet')) && await page.isVisible
 await page.evaluate(() => { closeSheet(); S.settings.ai = null; });
 await page.unroute('https://api.anthropic.com/**');
 
+console.log('v1.21');
+await fresh();
+await page.evaluate(() => { potMonth = monthKey(); sheetPerso(null); });
+ok(await page.isChecked('#p-pt') && await page.isVisible('#f-perso [data-again]'), 'charge perso : « Déjà payée » cochée par défaut, bouton « Enregistrer et ajouter une autre »');
+await page.fill('#p-n', 'Cinéma'); await page.fill('#p-a', '12');
+await page.click('#f-perso [data-again]'); await page.waitForTimeout(150);
+let r21 = await page.evaluate(() => ({ it: persoOf(potMonth).find(i => i.n === 'Cinéma'), form: !!document.querySelector('#f-perso'), n: document.querySelector('#p-n')?.value }));
+ok(r21.it?.pt === true && r21.form && r21.n === '', 'ajouter une autre : la charge est pointée, une fiche vierge s’ouvre', JSON.stringify(r21));
+await page.fill('#p-n', 'Livre'); await page.fill('#p-a', '20'); await page.uncheck('#p-pt');
+await page.click('#f-perso [type=submit]:not([data-again])'); await page.waitForTimeout(150);
+r21 = await page.evaluate(() => ({ it: persoOf(potMonth).find(i => i.n === 'Livre'), sheet: !!document.querySelector('.sheet #f-perso') }));
+ok(r21.it && !r21.it.pt && !r21.sheet, '« Déjà payée » décochée : charge à pointer, fiche fermée', JSON.stringify(r21));
+await page.evaluate(() => sheetCharge(null));
+ok(await page.isChecked('#c-pt') && await page.isVisible('#f-charge [data-again]') && await page.inputValue('#c-sp') === '', 'dépense commune : « Déjà payée » cochée, répartition par défaut au départ');
+await page.fill('#c-n', 'Resto'); await page.fill('#c-a', '60'); await page.selectOption('#c-sp', 'moitie');
+await page.click('#f-charge [data-again]'); await page.waitForTimeout(150);
+r21 = await page.evaluate(() => ({ it: potOf(potMonth).items.find(i => i.n === 'Resto'), last: S.household.split.lastSp, sp: document.querySelector('#c-sp')?.value }));
+ok(r21.it?.pt === true && r21.it.sp === 'moitie' && r21.last === 'moitie' && r21.sp === 'moitie', 'nouvelle dépense : la dernière répartition utilisée est proposée', JSON.stringify(r21));
+await page.evaluate(() => { closeSheet(); sheetSetPage('foyer'); });
+await page.selectOption('#s-newsp', ''); await page.click('#f-members [type=submit]'); await page.waitForTimeout(150);
+r21 = await page.evaluate(() => { const v = S.household.split.newSp; closeSheet(); sheetCharge(null); return { v, sp: document.querySelector('#c-sp').value }; });
+ok(r21.v === '' && r21.sp === '', 'Réglages › Foyer : répartition proposée = celle du foyer', JSON.stringify(r21));
+r21 = await page.evaluate(() => { S.household.split.newSp = 'moitie'; closeSheet(); sheetCharge(null); const a = document.querySelector('#c-sp').value; delete S.household.split.newSp; closeSheet(); return a; });
+ok(r21 === 'moitie', 'Réglages › Foyer : répartition proposée = parts égales');
+await page.evaluate(() => sheetRefund(null));
+await page.fill('#r-a', '5'); await page.click('#f-refund [data-again]'); await page.waitForTimeout(150);
+ok(await page.evaluate(() => !!document.querySelector('#f-refund') && document.querySelector('#r-a').value === '' && persoOf(potMonth).some(i => i.rb && i.a === -5)), 'remboursement : « Enregistrer et ajouter une autre »');
+await page.evaluate(() => closeSheet());
+// Bouton + : mouvements directs sur les deux comptes les plus utilisés
+const accs = await page.evaluate(() => { const k = monthKey(), pl = S.accounts.filter(a => !a.closed && !isCash(a)).slice(0, 3);
+  S.entries[k] ||= {}; pl.forEach((a, n) => { S.entries[k][a.id] = { ...(S.entries[k][a.id] || {}), moves: Array.from({ length: [1, 3, 2][n] }, (_, i) => ({ d: i + 1, a: 10 })) }; });
+  return pl.map(a => a.name); });
+await page.evaluate(() => ACT.quick());
+const qm = await page.evaluate(() => [...document.querySelectorAll('[data-act="quickmove"]')].map(b => b.innerText.trim()));
+ok(accs.length === 3 && qm.length === 2 && qm[0].includes(accs[1]) && qm[1].includes(accs[2]), 'bouton + : « Mouvement · compte » pour les 2 comptes les plus utilisés', JSON.stringify({ accs, qm }));
+await page.click('[data-act="quickmove"]');
+ok((await page.textContent('.sheet h2')).trim() === accs[1], 'mouvement direct : fiche des mouvements du compte en 2 gestes');
+await page.evaluate(() => closeSheet());
+// Appui long sur une charge perso
+await page.click('.tab[data-view="foyer"]');
+const cine = await page.evaluate(() => persoOf(potMonth).find(i => i.n === 'Cinéma').id);
+await page.dispatchEvent(`[data-act="point"][data-id="${cine}"]`, 'contextmenu');
+const lp = await page.evaluate(() => { const b = document.querySelector('.sheet [data-act="refundfor"]'), f = document.querySelector('#f-perso'); return !!b && !!f && !!(b.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING); });
+ok(lp, 'appui long sur une charge perso : « Enregistrer un remboursement » en tête');
+await page.click('.sheet [data-act="refundfor"]');
+ok((await page.inputValue('#r-of')).endsWith('|' + cine), 'remboursement : la dépense est déjà choisie');
+await page.evaluate(() => closeSheet());
+// Écran d'ouverture
+await page.evaluate(() => sheetSetPage('apparence'));
+await page.click('[data-act="setstart"][data-v="foyer"]');
+r21 = await page.evaluate(() => { const s = ui.startView; closeSheet(); enterApp(); const v = view; ui.startView = 'home'; enterApp(); return { s, v, back: view }; });
+ok(r21.s === 'foyer' && r21.v === 'foyer' && r21.back === 'home', 'Réglages › Apparence : écran d’ouverture Foyer ou Accueil', JSON.stringify(r21));
+r21 = await page.evaluate(() => { ui.startView = 'foyer'; S.household.on = false; enterApp(); const v = view; S.household.on = true; ui.startView = 'home'; return v; });
+ok(r21 === 'home', 'foyer désactivé : l’app s’ouvre sur l’Accueil');
+// Suivi d'utilisation
+r21 = await page.evaluate(() => { const b = document.createElement('button'); b.dataset.act = 'quickact'; b.dataset.k = 'move'; const d = uDetail(b);
+  const logs = [], o = uLog; uLog = (...x) => logs.push(x); sheetCharge(null); const sel = document.querySelector('#c-sp'); sel.value = 'revenus'; sel.dispatchEvent(new Event('change', { bubbles: true }));
+  const a = document.querySelector('#c-a'); a.value = '123'; a.dispatchEvent(new Event('change', { bubbles: true })); uLog = o; closeSheet(); return { d, logs }; });
+ok(r21.d === 'move' && r21.logs.some(l => l[1] === 'c-sp' && l[2] === 'revenus') && r21.logs.some(l => l[1] === 'c-a' && l[2] === undefined),
+  'suivi : action choisie et répartition notées, jamais le montant', JSON.stringify(r21));
+
 console.log('Versions');
 await fresh();
 await page.click('[data-act="settings"]'); await page.click('[data-act="setpage"][data-p="versions"]');
