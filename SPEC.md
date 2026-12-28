@@ -275,3 +275,8 @@ Tirée du journal du 5/11 au 14/12/2026 (74 sessions, 962 gestes).
 - [x] Réglages › Apparence : écran d'ouverture au choix (Accueil ou Foyer) ; Accueil par défaut.
 - [x] Suivi d'utilisation : noter l'action choisie après « Solde ou mouvement » et le type de répartition choisi (jamais de montant).
 - [x] Tests : chaque raccourci et chaque réglage.
+
+### v1.21.1 — Correctif : fausse alerte « programme remplacé » (signalée le 28/12/2026, livrée le 28/12/2026)
+Alerte affichée sur l'iPhone alors que le sw.js publié était identique au dépôt : iOS avait réinstallé le service worker de lui-même.
+- [x] Avant d'alerter, l'app compare le sw.js en ligne à l'empreinte attendue (injectée par build.mjs) ; alerte seulement s'il diffère ou reste illisible. sw.js inchangé.
+- [x] Tests : sw.js identique sans alerte, sw.js remplacé avec alerte.

@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.21.1",
+    "date": "2026-12-28",
+    "titre": "Fausse alerte « programme remplacé »",
+    "nouveautes": [
+      "L’alerte « Le programme de l’app a été remplacé en ligne » ne s’affiche plus quand l’iPhone réinstalle de lui-même un programme identique : l’app vérifie d’abord qu’il a réellement changé."
+    ]
+  },
+  {
     "version": "1.21",
     "date": "2026-12-14",
     "titre": "Saisie plus rapide",

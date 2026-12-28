@@ -5216,10 +5216,28 @@ if (location.search.includes('u=')) history.replaceState({}, '', location.pathna
 // passe par une désinstallation complète. Si l'hébergeur remplace sw.js, le navigateur l'installe de lui-même et le
 // nouveau code s'exécutera au prochain lancement : on alerte tout de suite, tant que le code approuvé tourne encore.
 const swHadController = !!navigator.serviceWorker?.controller;
+// iOS peut réinstaller de lui-même un sw.js identique (mise à jour d'iOS, nettoyage du stockage) : avant d'alerter,
+// on compare le sw.js en ligne à l'empreinte attendue, injectée par build.mjs. Alerte s'il diffère ou s'il est illisible.
+const SW_FP = /*BUILD:SWFP*/'';
+let swCheck = null;
+async function swSame() {
+  for (let n = 0; n < 2; n++) {
+    try {
+      const r = await fetch('./sw.js?fresh=' + Date.now(), { cache: 'no-store' });
+      if (r.ok) return !!SW_FP && hex(new Uint8Array(await crypto.subtle.digest('SHA-256', await r.arrayBuffer()))) === SW_FP;
+    } catch {}
+    await new Promise(res => setTimeout(res, 2000));
+  }
+  return false;
+}
 function swAlarm() {
-  if (!swHadController || code.status === 'sw') return;
-  code.status = 'sw'; paintCode();
-  if (mode === 'app') lockNow();
+  if (!swHadController || code.status === 'sw' || swCheck) return;
+  swCheck = swSame().then(same => {
+    swCheck = null;
+    if (same || code.status === 'sw') return;
+    code.status = 'sw'; paintCode();
+    if (mode === 'app') lockNow();
+  });
 }
 if ('serviceWorker' in navigator && window.isSecureContext) {
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {

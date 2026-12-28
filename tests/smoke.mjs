@@ -312,6 +312,16 @@ r21 = await page.evaluate(() => { const b = document.createElement('button'); b.
 ok(r21.d === 'move' && r21.logs.some(l => l[1] === 'c-sp' && l[2] === 'revenus') && r21.logs.some(l => l[1] === 'c-a' && l[2] === undefined),
   'suivi : action choisie et répartition notées, jamais le montant', JSON.stringify(r21));
 
+console.log('v1.21.1');
+await fresh();
+const swc = await page.evaluate(async () => ({ ctl: swHadController, fp: SW_FP, same: await swSame() }));
+ok(swc.fp === 'b190f12a74af39ddf67efeb5b43587d0794b9a1dd79aafdcaa60a7bb235a3532' && swc.same, 'sw.js en ligne identique à l’empreinte attendue', JSON.stringify(swc));
+const swStatus = async () => page.evaluate(async () => { swAlarm(); await swCheck; return code.status; });
+ok(swc.ctl && await swStatus() !== 'sw', 'réinstallation d’un sw.js identique par iOS : pas d’alerte');
+await page.route(/\/sw\.js\?fresh=/, r => r.fulfill({ status: 200, contentType: 'text/javascript', body: '// remplacé' }));
+ok(await swStatus() === 'sw' && /remplacé en ligne/.test(await page.textContent('#codebar')), 'sw.js réellement remplacé : alerte');
+await page.unroute(/\/sw\.js\?fresh=/);
+
 console.log('Versions');
 await fresh();
 await page.click('[data-act="settings"]'); await page.click('[data-act="setpage"][data-p="versions"]');

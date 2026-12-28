@@ -58,6 +58,10 @@ html = html.replace(MARK, () => JSON.stringify(log.map(({ version, date, titre, 
 const GMARK = "/*BUILD:GDRIVE*/{ clientId: '', workerUrl: '' }";
 if (html.split(GMARK).length !== 2) fail(`repère ${GMARK} absent ou en double dans src/index.html`);
 html = html.replace(GMARK, () => JSON.stringify(gdOn ? gdrive : { clientId: '', workerUrl: '' }));
+// Empreinte attendue de sw.js : l'app la compare au sw.js en ligne avant d'alerter d'un remplacement (v1.21.1)
+const SMARK = "/*BUILD:SWFP*/''";
+if (html.split(SMARK).length !== 2) fail(`repère ${SMARK} absent ou en double dans src/index.html`);
+html = html.replace(SMARK, () => JSON.stringify(sha256(readFileSync(join(STATIC, 'sw.js')))));
 // La CSP n'ouvre Google Drive et le service d'autorisation que si la sauvegarde automatique est branchée
 const CONNECT = 'https://api.mistral.ai;';
 if (html.split(CONNECT).length !== 2) fail('CSP : connect-src introuvable');
