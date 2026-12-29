@@ -113,6 +113,9 @@ input.bad{border-color:var(--red);box-shadow:0 0 0 1px var(--red)}
 .hero{margin-top:14px !important}
 .hero-month{margin:0;color:var(--muted);font-size:15px}
 .hero-total{margin:2px 0 4px;font:700 46px/1.05 var(--num);letter-spacing:-.025em}
+.hero-line{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:10px}
+.evo{font-size:13px;font-weight:650;white-space:nowrap} .evo:not(.up):not(.down){color:var(--muted)}
+.hero-line .evo{font-size:18px} .rep .evo{min-width:54px;text-align:right}
 .hero-delta{margin:0;font-size:15px;font-weight:600}
 .up{color:var(--pos)} .down{color:var(--red)}
 .update{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 16px 16px 18px;border-radius:20px;background:var(--pine-soft)}
@@ -297,10 +300,11 @@ input.bad{border-color:var(--red);box-shadow:0 0 0 1px var(--red)}
 .stack{display:flex;height:14px;border-radius:8px;overflow:hidden;gap:2px}
 .stack i{display:block;height:100%}
 .rep{list-style:none;padding:0;margin:14px 0 0}
-.rep li{display:grid;grid-template-columns:12px 1fr auto auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.rep li{display:grid;grid-template-columns:12px 1fr auto auto auto;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
 .rep li:last-child{border-bottom:0}
 .dot{width:10px;height:10px;border-radius:3px}
 .rep .p{color:var(--muted);min-width:44px;text-align:right}
+@media (max-width:360px){ .rep li{font-size:14px;gap:6px} .rep .p{min-width:36px} .rep .evo{font-size:12px;min-width:46px} }
 .alerts{list-style:none;padding:0;margin:0;display:grid;gap:10px}
 .alerts li{display:flex;align-items:flex-start;gap:8px;padding:12px 6px 12px 16px;border-radius:14px;background:var(--surface);border-left:4px solid var(--pine);font-size:15px;touch-action:pan-y;will-change:transform}
 .alerts .atxt{flex:1}
@@ -1776,6 +1780,12 @@ function firstSteps() {
       <span class="todo-m"><span class="todo-t">${x.t}</span><span class="small">${x.d}</span></span><span class="chev" aria-hidden="true">›</span></button></li>`).join('')}</ul>
     <div class="fsteps-foot"><button class="link" data-act="introReplay">Revoir la présentation</button><button class="link" data-act="fshide">Masquer</button></div></section>`;
 }
+// Évolution en % d'un montant par rapport au mois précédent (v1.22) ; rien sans montant de départ. L'arrondi décide de la couleur.
+function evoPct(v, prev) {
+  if (!(prev > 0.5)) return '';
+  const r = Math.round((v / prev - 1) * 1000) / 1000;
+  return `<span class="evo num ${r > 0 ? 'up' : r < 0 ? 'down' : ''}" aria-label="${r ? spct(r) : 'stable'} par rapport au mois précédent">${r ? spct(r) : '0 %'}</span>`;
+}
 function vHome() {
   if (!S.accounts.length) return firstSteps() || emptyAccounts();
   const ms = months(), cur = monthKey();
@@ -1785,14 +1795,14 @@ function vHome() {
   const done = a => isSimple(a) ? entry(cur, a)?.dot != null : entry(cur, a)?.value != null;
   const acc = active().filter(f), missing = acc.filter(a => !done(a)), doneN = acc.length - missing.length;
   const tl = timeline(f), last = tl[tl.length - 1];
-  const cats = Object.entries(CATS).map(([c, C]) => ({ c, ...C, v: totalAt(F, a => f(a) && TYPES[a.type].cat === c) })).filter(x => x.v > 0);
+  const cats = Object.entries(CATS).map(([c, C]) => ({ c, ...C, v: totalAt(F, a => f(a) && TYPES[a.type].cat === c), p: totalAt(addMonths(F, -1), a => f(a) && TYPES[a.type].cat === c) })).filter(x => x.v > 0);
   const allAl = alerts(F, false, f, scope === 'moi' || scope === 'all');
   const al = allAl.filter(x => !isHidden(x, F));
   const hiddenN = allAl.length - al.length;
   return `${firstSteps()}${scopeBar()}
     <section class="hero">
       <p class="hero-month">Fin ${monthLabel(F)}</p>
-      <p class="hero-total num">${eur(b.total)}</p>
+      <div class="hero-line"><p class="hero-total num">${eur(b.total)}</p>${evoPct(b.total, b.prevTotal)}</div>
       <p class="hero-delta ${delta >= 0 ? 'up' : 'down'}">${ms[0] === F ? 'Premier mois de suivi' : `${signed(delta)} sur le mois, dont ${signed(b.dep)} versés`}</p>
     </section>
     <section><h2>Évolution</h2>${chart(tl)}
@@ -1800,7 +1810,7 @@ function vHome() {
     ${S.household.on ? `<section><button class="rowlink" data-act="go" data-view="objectifs">${ICON.target}<span>Objectifs<br><span class="small">Apport immobilier, rente future, épargne mensuelle</span></span><span class="chev" aria-hidden="true">›</span></button></section>` : ''}
     <section><h2>Répartition</h2>
       <div class="stack" role="img" aria-label="Répartition par type de placement">${cats.map(x => `<i style="width:${x.v / b.total * 100}%;background:${x.color}"></i>`).join('')}</div>
-      <ul class="rep">${cats.map(x => `<li><span class="dot" style="background:${x.color}"></span><span>${x.label}</span><span class="p">${pct(x.v / b.total)}</span><span class="num">${eur(x.v)}</span></li>`).join('')}</ul>
+      <ul class="rep">${cats.map(x => `<li><span class="dot" style="background:${x.color}"></span><span>${x.label}</span><span class="p">${pct(x.v / b.total)}</span><span class="num">${eur(x.v)}</span>${evoPct(x.v, x.p) || '<span class="evo"></span>'}</li>`).join('')}</ul>
       ${placEvo(f)}</section>
     <section><h2>Points d’attention${multi() && scope !== 'moi' ? ` · ${esc(scope === 'all' ? 'foyer' : mName(scope))}` : ''}</h2>
       ${al.length ? `<ul class="alerts">${al.map(x => `<li class="${x.l}" data-k="${esc(x.k)}" data-s="${esc(x.s)}">

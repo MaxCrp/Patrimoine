@@ -322,6 +322,30 @@ await page.route(/\/sw\.js\?fresh=/, r => r.fulfill({ status: 200, contentType: 
 ok(await swStatus() === 'sw' && /remplacé en ligne/.test(await page.textContent('#codebar')), 'sw.js réellement remplacé : alerte');
 await page.unroute(/\/sw\.js\?fresh=/);
 
+console.log('v1.22');
+await fresh();
+const evo = await page.evaluate(() => {
+  const t = (v, p) => { const d = document.createElement('div'); d.innerHTML = evoPct(v, p); const e = d.firstChild; return e ? [e.textContent.replace(/\s/g, ' '), e.classList.contains('up') ? 'up' : e.classList.contains('down') ? 'down' : ''].join('|') : ''; };
+  return [t(1012, 1000), t(992, 1000), t(1000.2, 1000), t(500, 0)];
+});
+ok(evo.join(';') === '+1,2 %|up;−0,8 %|down;0 %|;', 'évolution : hausse en vert, baisse en rouge, stable neutre, rien sans mois précédent', evo.join(';'));
+const evoHome = await page.evaluate(() => {
+  view = 'home'; scope = 'moi'; render();
+  const f = scopeF(), F = focusMonth(), P = addMonths(F, -1), txt = e => e?.textContent || '';
+  const lis = [...document.querySelectorAll('.rep li')];
+  const want = Object.keys(CATS).map(c => [totalAt(F, a => f(a) && TYPES[a.type].cat === c), totalAt(P, a => f(a) && TYPES[a.type].cat === c)]).filter(x => x[0] > 0);
+  const strip = h => { const d = document.createElement('div'); d.innerHTML = h; return d.textContent; };
+  return { hero: txt(document.querySelector('.hero-line .evo')), heroW: strip(evoPct(totalAt(F, f), totalAt(P, f))), n: lis.length,
+    cats: lis.map(l => txt(l.querySelector('.evo'))).join('|'), catsW: want.map(x => strip(evoPct(...x))).join('|') };
+});
+ok(evoHome.hero && evoHome.hero === evoHome.heroW && evoHome.n > 1 && evoHome.cats === evoHome.catsW, 'Accueil : évolution du total et de chaque catégorie', JSON.stringify(evoHome));
+for (const w of [320, 393]) {
+  await page.setViewportSize({ width: w, height: 852 });
+  ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.rep li, .hero-line')].every(e => e.scrollWidth <= e.clientWidth + 1)), `Accueil : rien ne déborde en ${w} px`);
+  if (process.env.PT_SHOT) await page.screenshot({ path: `${process.env.PT_SHOT}/home-${w}.png`, fullPage: true });
+}
+ok(await page.evaluate(() => { const k = months()[0]; for (const m of months().slice(1)) delete S.entries[m]; render(); return focusMonth() === k && [...document.querySelectorAll('.evo')].every(e => !e.textContent); }), 'premier mois de suivi : aucun pourcentage');
+
 console.log('Versions');
 await fresh();
 await page.click('[data-act="settings"]'); await page.click('[data-act="setpage"][data-p="versions"]');

@@ -1,5 +1,13 @@
 [
  {
+  "version": "1.22",
+  "date": "2026-12-29",
+  "titre": "Évolution en % sur l’Accueil",
+  "nouveautes": [
+   "Accueil : le total et chaque catégorie de la répartition affichent leur évolution par rapport au mois précédent, en vert (hausse) ou en rouge (baisse), versements compris."
+  ]
+ },
+ {
   "version": "1.21.1",
   "date": "2026-12-28",
   "titre": "Fausse alerte « programme remplacé »",
