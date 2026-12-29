@@ -280,3 +280,11 @@ Tirée du journal du 5/11 au 14/12/2026 (74 sessions, 962 gestes).
 Alerte affichée sur l'iPhone alors que le sw.js publié était identique au dépôt : iOS avait réinstallé le service worker de lui-même.
 - [x] Avant d'alerter, l'app compare le sw.js en ligne à l'empreinte attendue (injectée par build.mjs) ; alerte seulement s'il diffère ou reste illisible. sw.js inchangé.
 - [x] Tests : sw.js identique sans alerte, sw.js remplacé avec alerte.
+
+### v1.22 — Accueil : évolution en % par rapport au mois précédent (demandée le 29/12/2026, à lancer)
+- [ ] Total du patrimoine : pourcentage d'évolution à côté du montant, par rapport à la fin du mois précédent.
+- [ ] Répartition : même pourcentage à côté du montant de chaque catégorie, distinct de sa part dans le total.
+- [ ] Vert avec « + » en hausse, rouge avec « − » en baisse, gris à 0 % ; une décimale. Rien si le mois précédent est absent ou à zéro.
+- [ ] Le calcul porte sur la valeur totale, versements compris, et suit le membre ou le foyer affiché.
+- [ ] « Gains cumulés » : pas de pourcentage (un gain peut être négatif ou proche de zéro, le chiffre serait trompeur).
+- [ ] Tests : hausse, baisse, stable, premier mois, lisibilité à la largeur d'un iPhone.
